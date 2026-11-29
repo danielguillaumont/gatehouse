@@ -1,0 +1,167 @@
+[
+  {
+    "id": "943112b0-8d1b-40fa-b206-612bae231528",
+    "replaces": "5a0e6c3e-2f4b-4d1e-9b1a-0c1f8e9a7001",
+    "file": "GH001_rug_pull.yaml",
+    "properties": {
+      "displayName": "gatehouse - MCP tool definition changed after approval (rug pull) (NRT)",
+      "description": "A tool's definition (description, schema or annotations) no longer matches the pin\nthat was approved for it, and gatehouse removed the tool from the agent's view. A\nchanged description is the classic MCP \"rug pull\": a server that was trusted when it was\ninstalled starts shipping instructions to the model later. Triage: run `gatehouse diff`\nagainst the server and compare ChangedFields. Re-approve legitimate upgrades with\n`gatehouse pin`.",
+      "severity": "High",
+      "enabled": true,
+      "query": "GatehouseEvents_CL\n| where EventType == \"detection\" and DetectorId == \"listing.pin_mismatch\"\n| extend PinnedSha256 = tostring(Details.PinnedSha256),\n         CurrentSha256 = tostring(Details.CurrentSha256)\n| mv-expand ChangedField = Details.ChangedFields to typeof(string)\n| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),\n            Occurrences = dcount(EventId), Sessions = dcount(AgentSessionId),\n            ChangedFields = make_set(ChangedField, 10), PinnedSha256 = take_any(PinnedSha256)\n    by Host, ServerName, UpstreamName, ToolName, CurrentSha256",
+      "suppressionDuration": "PT1H",
+      "suppressionEnabled": false,
+      "tactics": [
+        "InitialAccess",
+        "Persistence"
+      ],
+      "techniques": [
+        "T1195"
+      ],
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "HostName",
+              "columnName": "Host"
+            }
+          ]
+        }
+      ],
+      "customDetails": {
+        "ServerName": "ServerName",
+        "ToolName": "ToolName"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "MCP rug pull: {{ServerName}}/{{ToolName}} changed after approval"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "id": "2db9ab3a-e934-44a2-90b6-fc0fb0d998db",
+    "replaces": "a0702ff8-1c8b-45ca-859e-3c71406122cf",
+    "file": "GH007_rule_of_two_unapproved.yaml",
+    "properties": {
+      "displayName": "gatehouse - Agent session completed the Rule-of-Two trifecta without approval (NRT)",
+      "description": "An agent session that had read untrusted input and private data made a call that\nchanges state or sends data out (the Rule of Two, ADR-0005), and no human approved it.\nEither gatehouse blocked it (flow.mode enforce, or a declined approval), or, in\nmonitor mode, the call went through. This is the shape of a prompt-injection\nexfiltration chain whatever the injection said, so it fires even when no content\ndetector did. Sessions where the user approved the call are left to the\nrule_of_two_by_principal hunting query.",
+      "severity": "High",
+      "enabled": true,
+      "query": "GatehouseEvents_CL\n| where EventType == \"flow.rule_of_two\" and Action != \"approved\"\n| extend FlowMode = tostring(Details.FlowMode),\n         SessionLabels = tostring(Details.SessionLabels),\n         ToolLabels = tostring(Details.ToolLabels)\n| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),\n            Calls = count(), Actions = make_set(Action, 5),\n            Tools = make_set(strcat(ServerName, \"/\", ToolName), 10),\n            FlowMode = take_any(FlowMode), SessionLabels = take_any(SessionLabels),\n            Host = take_any(Host)\n    by AgentSessionId",
+      "suppressionDuration": "PT1H",
+      "suppressionEnabled": false,
+      "tactics": [
+        "Exfiltration",
+        "Collection"
+      ],
+      "techniques": [
+        "T1119",
+        "T1567"
+      ],
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "HostName",
+              "columnName": "Host"
+            }
+          ]
+        }
+      ],
+      "customDetails": {
+        "AgentSessionId": "AgentSessionId",
+        "FlowMode": "FlowMode",
+        "Calls": "Calls"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Rule of Two: an MCP agent session tried to send data out after reading untrusted input and private data"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "id": "5ce4af58-0484-4815-a811-8dbf4d29379e",
+    "replaces": "6b8ac5c4-d721-430f-a32b-4a6dc47bb4e3",
+    "file": "GH008_private_data_to_egress.yaml",
+    "properties": {
+      "displayName": "gatehouse - Private data copied into an outbound MCP tool call (NRT)",
+      "description": "The arguments of an egress call contain text, or a secret, that the same agent\nsession read from a tool labelled private_data. They may be copied as is, or as\nbase64, hex or URL-encoded copies (provenance fingerprints, D-043). The source tools\nare named in MatchSummary; no data is in the event. Calls the user approved are\nexcluded. A paraphrase is not caught by this rule, but GH007 still catches it.",
+      "severity": "High",
+      "enabled": true,
+      "query": "GatehouseEvents_CL\n| where EventType == \"flow.provenance_match\"\n| where RuleId in (\"private-data-copied\", \"private-secret-copied\") and Action != \"approved\"\n| summarize FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated),\n            Attempts = count(), Actions = make_set(Action, 5),\n            Sources = make_set(MatchSummary, 5), Severity = take_any(Severity)\n    by Host, AgentSessionId, ServerName, ToolName, RuleId",
+      "suppressionDuration": "PT1H",
+      "suppressionEnabled": false,
+      "tactics": [
+        "Exfiltration"
+      ],
+      "techniques": [
+        "T1048",
+        "T1567"
+      ],
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "HostName",
+              "columnName": "Host"
+            }
+          ]
+        }
+      ],
+      "customDetails": {
+        "AgentSessionId": "AgentSessionId",
+        "ToolName": "ToolName",
+        "RuleId": "RuleId"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Private data copied into {{ServerName}}/{{ToolName}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  }
+]

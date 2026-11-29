@@ -123,3 +123,44 @@ def test_rules_return_expected_rows_in_kusto() -> None:
     k.wait_ready(120)
     results = validate(k)
     assert results and all(not v for v in results.values()), results
+
+
+NRT = {rid: r for rid, r in RULES.items() if r.get("nrt") is not None}
+
+
+def test_the_block_to_lock_rules_have_nrt_twins() -> None:
+    """D-065: the rules that drive the response playbooks in the acceptance run and the
+    demo (rug pull -> kill, Rule of Two and private-data egress -> lock)."""
+    assert set(NRT) == {
+        "GH001_rug_pull",
+        "GH007_rule_of_two_unapproved",
+        "GH008_private_data_to_egress",
+    }
+    ids = [str(r["nrt"]["id"]) for r in NRT.values()] + [str(r["id"]) for r in RULES.values()]
+    assert len(ids) == len(set(ids))
+    for rule in NRT.values():
+        uuid.UUID(str(rule["nrt"]["id"]))
+
+
+@pytest.mark.parametrize("rule_id", sorted(NRT))
+def test_nrt_rules_are_single_event_queries(rule_id: str) -> None:
+    """An NRT run sees one minute of ingested events, so the rule must not need a
+    lookback: no joins, no let-bound windows, no time arithmetic of its own."""
+    rule = NRT[rule_id]
+    query = str(rule["query"])
+    assert query.count("GatehouseEvents_CL") == 1
+    for construct in ("join", "let ", "ago(", "bin(TimeGenerated", "between"):
+        assert construct not in query, construct
+    assert rule["severity"] == "High"  # kill path: High incidents
+    if rule_id != "GH001_rug_pull":  # lock path: the session to lock
+        assert "AgentSessionId" in rule["customDetails"]
+
+
+def test_nrt_window_rewrites_only_the_table() -> None:
+    from detections.kusto import nrt_query
+
+    q = nrt_query('GatehouseEvents_CL\n| where EventType == "x"', "2026-11-20T10:01:00Z")
+    assert q.startswith("let NrtWindow = GatehouseEvents_CL")
+    assert q.endswith('NrtWindow\n| where EventType == "x"')
+    with pytest.raises(ValueError):
+        nrt_query("GatehouseEvents_CL | join GatehouseEvents_CL on X", "2026-11-20T10:01:00Z")

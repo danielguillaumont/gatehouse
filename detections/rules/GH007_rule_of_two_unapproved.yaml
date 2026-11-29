@@ -47,3 +47,7 @@ eventGroupingSettings:
   aggregationKind: AlertPerResult
 version: 1.0.0
 kind: Scheduled
+# Also generated as a near-real-time rule (D-065): a single-event rule, so one minute of
+# ingested events is enough. infra/main.bicep deploys this or the scheduled version.
+nrt:
+  id: 2db9ab3a-e934-44a2-90b6-fc0fb0d998db

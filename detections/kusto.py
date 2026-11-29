@@ -157,6 +157,13 @@ def validate(k: Kusto) -> dict[str, list[str]]:
         if exp is not None:
             results[rule_id] = check_rule(rows, exp)
         sys.stderr.write(f"{rule_id}: {len(rows)} row(s) {results[rule_id] or 'OK'}\n")
+        if rule.get("nrt") is not None:
+            key = f"nrt/{rule_id}"
+            try:
+                results[key] = check_nrt_rule(k, str(rule["query"]), exp or {})
+            except (KustoError, ValueError) as exc:
+                results[key] = [f"NRT replay failed: {exc}"]
+            sys.stderr.write(f"{key}: {results[key] or 'OK'}\n")
     for path in sorted(HUNTING.glob("*.kql")):
         key = f"hunting/{path.stem}"
         try:
@@ -176,6 +183,41 @@ def validate(k: Kusto) -> dict[str, list[str]]:
         except KustoError as exc:
             results[key] = [f"query failed: {exc}"]
     return results
+
+
+TABLE = "GatehouseEvents_CL"
+NRT_MAX_ALERTS = 30  # per run; beyond it Sentinel summarizes the rest into one alert
+
+
+def nrt_query(query: str, minute: str) -> str:
+    """The rule's query as one NRT run sees it: only one minute of events. NRT runs every
+    minute over what was ingested in the previous minute; the sample's TimeGenerated
+    stands in for ingestion time."""
+    if query.count(TABLE) != 1:
+        raise ValueError("an NRT rule must read GatehouseEvents_CL exactly once")
+    window = (
+        f"let NrtWindow = {TABLE}\n"
+        f"    | where TimeGenerated >= datetime({minute}) "
+        f"and TimeGenerated < datetime({minute}) + 1m;\n"
+    )
+    return window + query.replace(TABLE, "NrtWindow")
+
+
+def check_nrt_rule(k: Kusto, query: str, expected: dict[str, Any]) -> list[str]:
+    """Replay the sample one minute at a time. Every expected alert of the scheduled rule
+    must come out of some single minute (so the NRT version fires within a minute of
+    ingestion), no run may exceed Sentinel's per-run alert limit, and no benign session
+    may alert."""
+    minutes = k.query(f"{TABLE} | summarize by Minute = bin(TimeGenerated, 1m)")
+    rows: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for m in minutes:
+        got = k.query(nrt_query(query, str(m["Minute"])))
+        if len(got) > NRT_MAX_ALERTS:
+            problems.append(f"{len(got)} alerts in the minute at {m['Minute']}")
+        rows += got
+    include: dict[str, Any] = {"include": expected.get("include") or []}
+    return problems + check_rule(rows, include)
 
 
 def check_workbook_panel(rows: list[dict[str, Any]], expected: dict[str, Any] | None) -> list[str]:

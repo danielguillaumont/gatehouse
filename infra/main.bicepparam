@@ -6,6 +6,7 @@ param workspaceName = 'law-gatehouse'
 param createWorkspace = true
 param enableSentinel = true
 param deployAnalyticsRules = true
+param nearRealTimeRules = true
 param deployWorkbook = true
 // Object id of the identity gatehouse runs as (az ad signed-in-user show --query id -o tsv)
 param publisherPrincipalId = ''

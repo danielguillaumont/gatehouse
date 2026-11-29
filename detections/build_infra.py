@@ -5,7 +5,9 @@
 * ``detections/workbook/workbook.yaml`` -> ``infra/generated/workbook.json`` (the
   Sentinel workbook);
 * ``detections/rules/*.yaml`` -> ``infra/generated/rules.json`` (Sentinel scheduled
-  analytics rules in the ``Microsoft.SecurityInsights/alertRules`` shape).
+  analytics rules in the ``Microsoft.SecurityInsights/alertRules`` shape);
+* the rules with an ``nrt`` block -> ``infra/generated/nrt-rules.json`` (their
+  near-real-time twins, D-065).
 
 Run ``uv run python -m detections.build_infra``. ``tests/detections/test_infra.py`` fails
 if the generated files are stale, so the Bicep can't drift from the rules tested in Kusto.
@@ -102,6 +104,35 @@ def rules() -> list[dict[str, Any]]:
     return out
 
 
+# Scheduling fields NRT rules don't have: they run every minute over the events ingested
+# in the previous minute, and every result is an alert (NrtAlertRuleProperties, D-065).
+_SCHEDULED_ONLY = ("queryFrequency", "queryPeriod", "triggerOperator", "triggerThreshold")
+
+
+def nrt_rules() -> list[dict[str, Any]]:
+    """The near-real-time twins of the rules that declare ``nrt: {id: ...}``: the same
+    query, details and incident settings, without the scheduling fields."""
+    out: list[dict[str, Any]] = []
+    for path in sorted(RULES.glob("*.yaml")):
+        rule = cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")))
+        nrt = rule.get("nrt")
+        if nrt is None:
+            continue
+        props = rule_properties(rule)
+        for key in _SCHEDULED_ONLY:
+            del props[key]
+        props["displayName"] = f"{rule['name']} (NRT)"
+        out.append(
+            {
+                "id": str(cast(dict[str, Any], nrt)["id"]),
+                "replaces": rule["id"],
+                "file": path.name,
+                "properties": props,
+            }
+        )
+    return out
+
+
 _VISUALIZATIONS = {"tiles", "timechart", "barchart", "table"}
 _WORKSPACES = "microsoft.operationalinsights/workspaces"
 # One fixed namespace so item ids are stable across builds (the generated file is diffed).
@@ -182,6 +213,7 @@ def render() -> dict[str, str]:
     return {
         "columns.json": json.dumps(columns(), indent=2) + "\n",
         "rules.json": json.dumps(rules(), indent=2, ensure_ascii=False) + "\n",
+        "nrt-rules.json": json.dumps(nrt_rules(), indent=2, ensure_ascii=False) + "\n",
         "workbook.json": json.dumps(workbook(), indent=2, ensure_ascii=False) + "\n",
     }
 

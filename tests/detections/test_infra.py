@@ -60,3 +60,52 @@ def test_bicep_deploys_the_generated_workbook() -> None:
     bicep = (OUT.parent / "main.bicep").read_text(encoding="utf-8")
     assert "loadTextContent('generated/workbook.json')" in bicep
     assert "Microsoft.Insights/workbooks@2023-06-01" in bicep
+
+
+# NrtAlertRuleProperties in Microsoft.SecurityInsights 2025-10-01-preview
+# (Azure/azure-rest-api-specs, read 2026-11-29). No stable version has the NRT kind.
+NRT_REQUIRED = {
+    "query",
+    "displayName",
+    "enabled",
+    "suppressionDuration",
+    "suppressionEnabled",
+    "severity",
+}
+NRT_ALLOWED = NRT_REQUIRED | {
+    "alertDetailsOverride",
+    "alertRuleTemplateName",
+    "customDetails",
+    "description",
+    "entityMappings",
+    "eventGroupingSettings",
+    "incidentConfiguration",
+    "sentinelEntitiesMappings",
+    "subTechniques",
+    "tactics",
+    "techniques",
+    "templateVersion",
+}
+
+
+def test_nrt_rules_use_only_nrt_properties_and_match_their_scheduled_twin() -> None:
+    nrt = json.loads(render()["nrt-rules.json"])
+    scheduled = {r["id"]: r for r in json.loads(render()["rules.json"])}
+    assert len(nrt) == 3
+    for rule in nrt:
+        props = rule["properties"]
+        assert NRT_REQUIRED <= set(props) <= NRT_ALLOWED, set(props) ^ NRT_ALLOWED
+        twin = scheduled[rule["replaces"]]["properties"]
+        assert props["query"] == twin["query"]  # the query tested in Kusto, unchanged
+        assert props["customDetails"] == twin.get("customDetails")
+        assert props["severity"] == twin["severity"]
+        assert props["displayName"].endswith("(NRT)")
+
+
+def test_bicep_deploys_nrt_rules_instead_of_their_scheduled_twins() -> None:
+    bicep = (OUT.parent / "main.bicep").read_text(encoding="utf-8")
+    assert "loadJsonContent('generated/nrt-rules.json')" in bicep
+    assert "'Microsoft.SecurityInsights/alertRules@2025-10-01-preview'" in bicep
+    assert "kind: 'NRT'" in bicep
+    assert "for rule in (deployAnalyticsRules ? scheduledRules : [])" in bicep
+    assert "concat(scheduledRules, nearRealTimeRules ? nrtRules : [])" in bicep  # playbooks

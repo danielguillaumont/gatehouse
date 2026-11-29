@@ -23,6 +23,9 @@ param enableSentinel bool = true
 @description('Create the GH00x scheduled analytics rules.')
 param deployAnalyticsRules bool = true
 
+@description('Deploy the near-real-time versions of GH001, GH007 and GH008 instead of their scheduled ones (D-065): about a minute plus ingestion from block to alert, instead of up to 15 minutes. Switching it on an existing deployment leaves the other versions in place: delete them in Sentinel > Analytics.')
+param nearRealTimeRules bool = true
+
 @description('Create the gatehouse Sentinel workbook.')
 param deployWorkbook bool = true
 
@@ -55,6 +58,9 @@ var tableName = 'GatehouseEvents_CL'
 var streamName = 'Custom-${tableName}'
 var columns = loadJsonContent('generated/columns.json')
 var rules = loadJsonContent('generated/rules.json')
+var nrtRules = loadJsonContent('generated/nrt-rules.json')
+var nrtReplaces = map(nrtRules, r => r.replaces)
+var scheduledRules = filter(rules, r => !(nearRealTimeRules && contains(nrtReplaces, r.id)))
 var workbookData = loadTextContent('generated/workbook.json')
 // Built-in role "Monitoring Metrics Publisher": allows uploads through a DCR.
 // https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/monitor
@@ -142,10 +148,22 @@ resource sentinel 'Microsoft.SecurityInsights/onboardingStates@2024-03-01' = if 
 
 // Rule ids are the GUIDs in the YAML, so a redeploy updates rules instead of duplicating.
 resource analyticsRules 'Microsoft.SecurityInsights/alertRules@2024-03-01' = [
-  for rule in (deployAnalyticsRules ? rules : []): {
+  for rule in (deployAnalyticsRules ? scheduledRules : []): {
     scope: workspace
     name: rule.id
     kind: 'Scheduled'
+    properties: rule.properties
+    dependsOn: [sentinel, table]
+  }
+]
+
+// NRT rules exist only in preview API versions (no stable version up to 2025-09-01 has
+// the NRT kind; checked in Azure/azure-rest-api-specs on 2026-11-29, D-065).
+resource nrtAnalyticsRules 'Microsoft.SecurityInsights/alertRules@2025-10-01-preview' = [
+  for rule in (deployAnalyticsRules && nearRealTimeRules ? nrtRules : []): {
+    scope: workspace
+    name: rule.id
+    kind: 'NRT'
     properties: rule.properties
     dependsOn: [sentinel, table]
   }
@@ -168,9 +186,10 @@ resource workbook 'Microsoft.Insights/workbooks@2023-06-01' = if (deployWorkbook
   dependsOn: [table]
 }
 
-var ruleIds = [
-  for rule in rules: extensionResourceId(workspace.id, 'Microsoft.SecurityInsights/alertRules', rule.id)
-]
+var ruleIds = map(
+  concat(scheduledRules, nearRealTimeRules ? nrtRules : []),
+  rule => extensionResourceId(workspace.id, 'Microsoft.SecurityInsights/alertRules', rule.id)
+)
 
 module control 'control.bicep' = if (deployControlLoop && deployAnalyticsRules) {
   name: '${namePrefix}-control'
@@ -183,7 +202,7 @@ module control 'control.bicep' = if (deployControlLoop && deployAnalyticsRules) 
     listenerPrincipalType: listenerPrincipalType
     securityInsightsPrincipalId: securityInsightsPrincipalId
   }
-  dependsOn: [analyticsRules]
+  dependsOn: [analyticsRules, nrtAnalyticsRules]
 }
 
 @description('Pass to gatehouse as --sentinel-endpoint / GATEHOUSE_SENTINEL_ENDPOINT.')

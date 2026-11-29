@@ -1328,3 +1328,33 @@ is back.**
 - *Alternatives.* Badges for a different event (`?event=push`): rejected, since it
   would still show cancelled runs. Removing concurrency on main entirely: rejected,
   because the explicit group says why.
+
+**D-065 (2026-11-29) Near-real-time twins of GH001, GH007 and GH008, deployed instead
+of the scheduled versions.**
+- *Decision.* Each of these rules declares `nrt: {id: <guid>}`. `build_infra` generates
+  `infra/generated/nrt-rules.json` from the scheduled rule itself: same query, custom
+  details, entities and incident settings, without the scheduling fields, with
+  "(NRT)" in the name. `main.bicep` (`nearRealTimeRules`, default true) deploys the NRT
+  twin and leaves out the scheduled one, and the automation rules list whichever is
+  deployed.
+- *Why these three.* They're the response triggers: GH001 is High, so it takes the kill
+  path in the acceptance run; GH007 and GH008 name the session, so they take the lock
+  path, as in demo scene 3. All three are single-event rules (one `where` plus a
+  `summarize`, no join or window), so one minute of events is all they need. GH006
+  joins injections to egress within 10 minutes, so NRT would miss chains that span
+  runs; it stays scheduled. GH003 is a candidate fourth. Its secret-to-egress case is
+  partly covered by GH008's `private-secret-copied`.
+- *Why "instead of".* Both versions would raise two alerts per event and run each
+  playbook twice. NRT queries by ingestion time with a built-in delay (Microsoft's NRT
+  docs, read 2026-11-29), so late events aren't lost by dropping the scheduled
+  version.
+- *API version.* No stable `Microsoft.SecurityInsights` version, up to 2025-09-01, has
+  the NRT kind (`AlertRuleKind`, checked in Azure/azure-rest-api-specs). NRT rules use
+  `2025-10-01-preview`, and the scheduled rules stay on `2024-03-01`. A test pins the
+  generated properties to that version's `NrtAlertRuleProperties`.
+- *Testing.* The Kusto job replays the sample one minute at a time, as NRT sees it.
+  Every expected alert must come out of a single minute, no minute may exceed
+  Sentinel's 30-alerts-per-run limit, and no benign session may alert. Unit tests keep
+  the twins single-event and keep the fields the playbooks need.
+- *Not measured.* Block-to-lock time needs a deployment (`docs/sentinel-setup.md`,
+  section 7).

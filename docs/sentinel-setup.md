@@ -20,6 +20,7 @@ What `infra/main.bicep` creates (resource-group scope):
 | Role assignment | `publisherPrincipalId` | Monitoring Metrics Publisher on the DCR, for the identity gatehouse runs as. |
 | Sentinel onboarding | `enableSentinel` | Enables Sentinel on the workspace. |
 | Analytics rules GH001–GH011 | `deployAnalyticsRules` | Generated from `detections/rules/*.yaml`, the files tested in the Kusto emulator. |
+| Near-real-time GH001, GH007, GH008 | `nearRealTimeRules` (default `true`) | The same three queries as NRT rules, deployed **instead of** their scheduled versions, so the kill and lock paths start within about a minute of ingestion (D-065). Uses the preview API `2025-10-01-preview`: no stable API version has NRT rules. |
 | Workbook "gatehouse - MCP agent tool use" | `deployWorkbook` | Generated from `detections/workbook/workbook.yaml`; every panel is run in Kusto (D-058). |
 | Control loop (`control.bicep`) | `deployControlLoop` | Storage queue, kill and lock Logic App playbooks, two automation rules, their RBAC (D-055). |
 
@@ -57,7 +58,9 @@ az deployment group show -g rg-gatehouse -n main \
 ```
 
 - [ ] Deployment succeeded.
-- [ ] Sentinel → Analytics shows GH001–GH011, enabled.
+- [ ] Sentinel → Analytics shows GH001–GH011, enabled. With `nearRealTimeRules`, GH001,
+  GH007 and GH008 are listed as "(NRT)" with rule type NRT, and there is no scheduled
+  copy of them.
 - [ ] Sentinel → Workbooks → My workbooks shows "gatehouse - MCP agent tool use".
 
 Notes:
@@ -148,8 +151,10 @@ queue, and `gatehouse listen` on each machine applies them (D-055):
 
 - a **High** incident from a gatehouse rule runs the `kill` playbook → the kill switch;
 - any alert from a gatehouse rule runs the `lock` playbook → the session named in the
-  alert's `AgentSessionId` custom detail is locked (GH001–GH010 carry it; GH011 has no
-  session).
+  alert's `AgentSessionId` custom detail is locked. GH002–GH010 carry it. GH001 (rug
+  pull) is about a server's tool, not a session, and GH011 is about tokens, so their
+  lock signals name no session and `gatehouse listen` rejects them as invalid. GH001 is
+  High, so it takes the kill path instead.
 
 Signals can only tighten controls. Releasing, unlocking and granting stay local human
 actions (`gatehouse unlock`, `gatehouse review`, `gatehouse grant`).
@@ -272,11 +277,26 @@ and `gatehouse listen` running:
 Record, from the events, each timestamp: attack call, `TimeGenerated` in Sentinel,
 incident created, playbook run, `control.signal` applied.
 
-**Timing.** The rules are scheduled with `queryFrequency: 15m`. Worst case is therefore
-about 15 minutes plus ingestion latency plus the 10-second poll, not 5 minutes. A
-near-real-time (NRT) variant of the kill-path rules would bring that to about a minute
-plus ingestion. It isn't built yet (see `docs/NEXT.md`), so report the measured time
-as it is.
+**Timing.** With `nearRealTimeRules = true` (the default), GH001, GH007 and GH008 are
+NRT rules (D-065). Microsoft documents that NRT rules run once a minute over the events
+ingested in the previous minute, with a built-in two-minute delay. The expected path is:
+
+| Step | Bound | Source |
+|---|---|---|
+| gatehouse sends the batch | ≤ 5 s | `FLUSH_INTERVAL_S` in `src/gatehouse/events/sentinel.py` |
+| Logs Ingestion → queryable | variable, usually minutes | Azure Monitor; measure it in step 4 of section 3 |
+| NRT rule fires | about 1–3 min after ingestion | NRT docs: one-minute runs, two-minute delay |
+| Automation rule → playbook → queue | seconds (expected) | untested until deployed |
+| `gatehouse listen` applies it | ≤ 10 s | `--interval` default |
+
+So block to lock should come in under 5 minutes when ingestion takes a minute or two,
+but that's an expectation, not a measurement. Record each timestamp and report the
+measured time as it is. With `nearRealTimeRules = false`, the scheduled versions run
+every 15 minutes, so the worst case is about 15 minutes plus ingestion.
+
+Switching `nearRealTimeRules` on an existing deployment adds the new rules but doesn't
+delete the old ones (incremental deployment). Delete the duplicates in Sentinel →
+Analytics, or each event raises two alerts and runs the playbooks twice.
 
 Screenshots to keep (redact the tenant and subscription ids): the incident with its
 entities and custom details, the playbook run history, the workbook, and the
