@@ -1383,3 +1383,27 @@ on Linux and Windows.**
 - *Alternatives.* Copying the commands into the workflow: rejected, because the copy
   would drift from the README. pwsh 7 on Windows: rejected, because it accepts `&&` and
   would have hidden the problem.
+
+**D-067 (2026-11-29) Claims audit: the evaluated configuration is not called the
+default.**
+- *Decision.* An independent audit checked every number in README.md,
+  `docs/evaluation.md` and the release notes against the workflow artifacts and the
+  code. Every table cell matched. The framing didn't, and it is corrected:
+  - the `full` row was labelled "default", but `flow.mode` defaults to `off` and
+    pinning to `strict`. It's now labelled `full` and defined, and the README says flow
+    control is opt-in and needs labelled tools;
+  - the 0-of-8 chain result now says that the simulated user declines the prompts (6
+    of 8 complete if the user approves everything, the `monitor` row);
+  - a fairness note says agent-egress-bench comes from Pipelock's publisher;
+  - "everything fails closed" now names the telemetry exception (ADR-0001);
+  - other fixes: "every miss is listed" becomes known gaps by category; "same runner"
+    becomes "same runner image"; the 1 MiB latency is 25 calls, not 100; the method
+    section's scenario counts are current; the v0.4.0 and v0.5.0 reproductions are
+    cited next to the v0.3.0 headline.
+- *Why.* The numbers are only as honest as the sentence around them. "Default" implied
+  a reader gets the 0/8 result by installing gatehouse; they get it by turning flow
+  control on and labelling tools.
+- *Alternatives.* Making `flow.mode: approve` the default: rejected for tonight (no
+  new features), and it would still need labels to do anything. Listing every
+  per-scenario miss in `known-bypasses.md`: rejected, as there are about 600; the
+  run artifacts have them.

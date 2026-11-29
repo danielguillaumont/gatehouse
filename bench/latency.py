@@ -139,13 +139,19 @@ def _fmt_size(size: int) -> str:
     return f"{size} B"
 
 
+def large_iterations(iterations: int) -> int:
+    """Calls per measurement at 1 MiB and above, where each call is slow."""
+    return max(20, iterations // 4)
+
+
 def render(report: dict[str, Any]) -> str:
     m = report["meta"]
     lines = [
         "# Latency benchmark",
         "",
         f"gatehouse {m['gatehouse_version']} @ `{m['git_commit']}` · Python {m['python']} · "
-        f"{m['platform']} · {m['generated_at']} · {m['iterations']} calls per size · "
+        f"{m['platform']} · {m['generated_at']} · {m['iterations']} calls per size "
+        f"({large_iterations(int(m['iterations']))} at 1 MiB and above) · "
         f"policy `{m.get('policy', 'allow')}`"
         + (f" · layers `{m['layers']}`" if m.get("layers") else ""),
         "",
@@ -174,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     results: list[dict[str, Any]] = []
     for size in args.sizes:
-        iters = args.iterations if size < (1 << 20) else max(20, args.iterations // 4)
+        iters = args.iterations if size < (1 << 20) else large_iterations(args.iterations)
         row: dict[str, Any] = {"size": size}
         for target in ("direct", "gatehouse"):
             row[target] = measure(target, size, iters, policy_name=args.policy, layers=args.layers)

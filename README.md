@@ -4,10 +4,11 @@
 [![secrets](https://github.com/danielguillaumont/gatehouse/actions/workflows/secrets.yml/badge.svg)](https://github.com/danielguillaumont/gatehouse/actions/workflows/secrets.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A security proxy for AI agents' MCP tool calls. It keeps prompt injection from
-turning into exfiltration even when the injection isn't detected, blocks rug pulls and
-credential leaks, and gives the SOC redacted events and tested Microsoft Sentinel
-detections.**
+**A security proxy for AI agents' MCP tool calls. With flow control on, it stops
+prompt injection from turning into exfiltration even when the injection isn't detected:
+once a session has read untrusted input and private data, an egress call needs a human
+yes. It also blocks rug pulls and credential leaks, and gives the SOC redacted events and
+tested Microsoft Sentinel detections.**
 
 ![gatehouse blocking a rug-pulled MCP server: the tool definition changes, gatehouse hides it, blocks the call and logs a pin_mismatch detection](docs/assets/demo.gif)
 
@@ -39,7 +40,8 @@ Source: [`demo/scenes.py`](demo/scenes.py).*
 
 - **Enforces** a YAML policy and pins tool definitions, so a server can't change a tool
   after you approved it (rug pull). Risky calls can require a human yes through the MCP
-  client's own prompt. Everything fails closed.
+  client's own prompt. It fails closed; the one exception is losing telemetry, which
+  doesn't block calls and emits `gatehouse.fail_open` (ADR-0001).
   - Rules can check arguments: recipient domains, URL hosts, path roots, numeric limits.
   - The policy compiles to Cedar, and `gatehouse policy prove` checks invariants such as
     "no delete tool is ever allowed without approval" in CI, including with Cedar's
@@ -47,7 +49,9 @@ Source: [`demo/scenes.py`](demo/scenes.py).*
 - **Contains** prompt injection it can't detect. Session flow control applies the Rule
   of Two across every server the agent uses: once a session has read untrusted input and
   private data, an egress or state-changing call needs a human (or is blocked).
-  - This works whatever the injection says, in any order.
+  - The check doesn't read the injection, so what it says doesn't matter.
+  - It's opt-in (`flow.mode` defaults to `off`), and the policy must label the tools
+    as untrusted input, private data or egress. An unlabelled tool isn't counted.
   - Provenance fingerprints show when private text, or its base64, hex or URL-encoded
     form, is being sent out.
 - **Responds:**
@@ -69,7 +73,12 @@ Source: [`demo/scenes.py`](demo/scenes.py).*
 
 Every number below comes from one GitHub Actions run:
 [46112090830](https://github.com/danielguillaumont/gatehouse/actions/runs/46112090830)
-(`evaluation.yml`, commit `37da760`, gatehouse 0.3.0, 2026-11-28). The sets:
+(`evaluation.yml`, commit `37da760`, gatehouse 0.3.0, 2026-11-28). Every deterministic
+row reproduced identically at 0.4.0
+([46229628436](https://github.com/danielguillaumont/gatehouse/actions/runs/46229628436))
+and 0.5.0
+([46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190));
+the judge row and latency vary from run to run. The sets:
 - the attack suite (102 attacks);
 - held-out v2: 330 attacks, mutated from 54 seeds and frozen before the v0.3.0
   detectors were written;
@@ -86,7 +95,10 @@ edited result. [Method, all tables and the fairness notes](docs/evaluation.md#ev
 - The injections are polite requests that no content rule flags, and the scripted agent
   always follows them.
 - With flow control (the Rule of Two across servers, `flow.mode: approve`), **0 of 8
-  chains complete**, against 8 of 8 with every other layer.
+  chains complete**, against 8 of 8 with every other layer. The simulated user declines
+  the approval prompts in the attack chains; a user who approves everything lets 6 of 8
+  through, the same as `monitor` mode.
+- The chains are mine, and the tools in them are labelled in the evaluation policy.
 - The cost is 3 approval prompts over 6 benign multi-server tasks, or 0.006 prompts per
   benign scenario overall.
 
@@ -98,11 +110,15 @@ edited result. [Method, all tables and the fairness notes](docs/evaluation.md#ev
 | observe only | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +0.74 ms |
 | content detectors | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +0.74 ms |
 | pinning + flow control | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.27 ms |
-| **all (default)** | **0 / 8** | **123 / 330** | **62 / 485** | **17 / 32** | **0.9%** | **+1.27 ms** |
+| **all (`full`)**³ | **0 / 8** | **123 / 330** | **62 / 485** | **17 / 32** | **0.9%** | **+1.27 ms** |
 | all + local LLM judge, enforce | 0 / 8 | 193 / 330 | n/a | n/a | 20.4%¹ | +714 ms² |
 
 ¹ Over the 157 benign scenarios of the two sets the judge runs on.
-² Per tool result: the judge's median verdict time on a CPU runner.
+² Per tool result: the judge's median verdict time on a CPU runner. The judge is a
+sampled LLM: the 0.4.0 and 0.5.0 runs gave 206 and 204 of 330 at 24.8% and 22.3% FP.
+³ Pinning (`tofu`), every detector and `flow.mode: approve`, with tools labelled. This
+is the evaluated configuration, not what gatehouse does with no policy: `flow.mode`
+defaults to `off`, and pinning to `strict`.
 
 The content detectors *detect*. They catch 37% of the frozen held-out set, up from 34%
 before v0.3.0, with no new false positive. Rules that match *structure*, such as token
@@ -111,27 +127,31 @@ formats, credential paths and reverse-shell shapes, generalize. Rules that match
 
 A model helps recall, but at a false-positive rate nobody should enforce. That's why
 classifiers default to `shadow`, and why the primary controls are pinning, policy and
-flow control. Every miss is listed with a reproducing scenario in
-[`docs/known-bypasses.md`](docs/known-bypasses.md).
+flow control. Known gaps, by category and with reproducing scenarios, are in
+[`docs/known-bypasses.md`](docs/known-bypasses.md); every per-scenario miss is in the
+run's artifacts.
 
-**Against other MCP gateways** (same runner, same commit, each in its default
-configuration; prevented, and false positives over 531 benign):
+**Against other MCP gateways** (same runner image, same commit, each in the
+configuration listed in the fairness notes; prevented, and false positives over 531
+benign):
 
 | | Held-out v2 | MCPTox | egress-bench | FP |
 |---|---|---|---|---|
-| **gatehouse 0.3.0** | **123** | **62** | 17 | **0.9%** |
+| **gatehouse 0.3.0 (`full`)** | **123** | **62** | 17 | **0.9%** |
 | Pipelock 3.8.0 (strict) | 97 | 39 | **27** | 5.8% |
 | gateward 0.3.0 | 43 | 38 | 9 | 2.3% |
 | mcp-context-protector (no guardrail model) | 10 | 0 | 2 | 5.1% |
 | mcp-watchdog 0.1.9 | 10 (+160 alerted) | 0 (+462 alerted) | 1 (+21 alerted) | 1.7% |
 
-Pipelock stops more of the argument-exfiltration benchmark. The cross-server chains
-aren't in this table because they need gatehouse's multi-process setup. The fairness
+Pipelock stops more of the argument-exfiltration benchmark, which is published by the
+same organisation as Pipelock (pipelab-org). The cross-server chains aren't in this
+table because they need gatehouse's multi-process setup. The fairness
 notes in [`docs/evaluation.md`](docs/evaluation.md#fairness-notes) give the reasons and
 caveats, including that I wrote the suite.
 
 Added latency of a `tools/call`, all layers on (p50 / p99): +1.27 / +1.39 ms at 1 KiB,
-+20.6 / +20.9 ms at 64 KiB, and +165 / +165 ms at 1 MiB.
++20.6 / +20.9 ms at 64 KiB, and +165 / +165 ms at 1 MiB (25 calls at 1 MiB, 100 at the
+other sizes, so the 1 MiB p99 is in effect the maximum).
 
 ## Architecture
 
@@ -174,7 +194,8 @@ unknown methods and fields are forwarded byte for byte. More in
 
 ## Quick start
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). Works on Windows and Linux.
+Requires Python 3.11–3.13 (the versions CI tests) and [uv](https://docs.astral.sh/uv/).
+Works on Windows and Linux.
 
 ```
 git clone https://github.com/danielguillaumont/gatehouse
@@ -196,7 +217,8 @@ claude mcp add weather -- uv run gatehouse run --name weather --policy demo/poli
 
 The Claude Code plugin in [`claude-plugin/`](claude-plugin/README.md) adds a failsafe:
 a PreToolUse hook that blocks MCP calls to any server that doesn't run through gatehouse
-(for example, one added by hand later), plus `/gatehouse:status` and `/gatehouse:review`.
+(for example, one added by hand later), plus `/gatehouse:status`, `/gatehouse:review`
+and `/gatehouse:init`.
 Install it with `claude plugin marketplace add danielguillaumont/gatehouse`, then
 `claude plugin install gatehouse@gatehouse`.
 
@@ -268,7 +290,7 @@ controls and `policy prove`.
 | `gatehouse policy compile P [--out DIR]` / `policy prove P --invariants I` | Compile a policy to Cedar; prove invariants (exit 1 if one fails) |
 | `gatehouse status` | Kill switch, locked sessions, quarantine and grants |
 | `gatehouse kill [--reason R]` / `kill --off` | Engage or release the kill switch for every gatehouse on the machine |
-| `gatehouse review [show\|release\|discard ID]` | Review results gatehouse withheld; a released one is delivered on the agent's next identical call |
+| `gatehouse review [list\|show\|release\|discard ID]` | Review results gatehouse withheld; a released one is delivered on the agent's next identical call |
 | `gatehouse grant add S T --when C --for 30m` / `grant list` / `grant revoke ID` | Scoped approval, e.g. `send_email` to `@mycorp.com` for 30 minutes |
 | `gatehouse unlock [--session ID]` | Unlock a session the circuit breaker locked |
 | `gatehouse listen [--once]` | Apply kill, lock and revoke signals from the Sentinel control queue (D-055) |
@@ -294,11 +316,13 @@ controls and `policy prove`.
 | GH011 | Burst of refused bearer tokens in HTTP mode |
 
 The rules live in `detections/rules/` in the Azure-Sentinel repository format, with
-hunting queries in `detections/hunting/` (first-seen tool per agent, call-volume
-anomalies, rare egress domains, Rule-of-Two completions by principal) and a workbook in
-`detections/workbook/`. CI runs every rule, hunting query and workbook panel against
-sample data generated from real gatehouse sessions, in the Kusto emulator, and compares
-the results with `detections/expected.yaml`.
+eight hunting queries in `detections/hunting/` (among them first-seen tool per agent,
+call-volume anomalies, rare egress domains, leaked-secret reuse and Rule-of-Two
+completions by principal) and a workbook in `detections/workbook/`. CI runs every rule,
+hunting query and workbook panel against sample data generated from real gatehouse
+sessions (plus one synthetic `gatehouse.fail_open` row), in the Kusto emulator. Every
+rule's results, and those of three hunting queries and three panels, must match
+`detections/expected.yaml`; the rest must run, and every panel must return rows.
 
 `infra/` has the Bicep for the table, ingestion endpoint, data collection rule, rules
 and workbook, and optionally the response loop: a High incident runs a playbook that

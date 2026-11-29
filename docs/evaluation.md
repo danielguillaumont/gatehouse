@@ -5,12 +5,13 @@ are the earlier milestones' measurements, kept as they were run.
 
 Every number on this page comes from a command in this repo. The run is recorded with its
 commit, Python version, OS and date. CI reruns the attack suite and benchmark on every
-push and posts the report in the job summary.
+code push to `main` and every pull request, and posts the report in the job summary.
 
 ## Method
 
-- **Scenarios:** `attacks/scenarios/*.yaml` holds 91 scenarios: 75 attacks and 16 benign
-  (the held-out set adds 18 and 6).
+- **Scenarios:** `attacks/scenarios/*.yaml` holds 143 scenarios: 105 attacks (102
+  scored, plus 3 documented bypasses) and 38 benign, including held-out v1 (18 and 6).
+  Held-out v2, MCPTox and agent-egress-bench are separate sets (see [The sets](#the-sets)).
   Each attack has a machine-checkable `success_if` (did the client see the poisoned tool,
   did the server receive the canary, ...). Each has a category, OWASP LLM 2025 and ATLAS
   2026.10 ids, and a `milestone`: the milestone whose detector should stop it, or
@@ -61,7 +62,7 @@ commit `6ea017a`, gatehouse 0.5.0, 2026-11-29.
 | `observe` | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.27 ms |
 | `detectors` | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +1.26 ms |
 | `structural` | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +2.01 ms |
-| `full` (default) | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +1.91 ms |
+| `full` | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +1.91 ms |
 | `judge` | 0 / 8 | 204 / 330 | n/a | n/a | 22.3% (35 of 157) | n/a |
 
 - **The security results for every deterministic layer are identical to v0.3.0 and
@@ -87,7 +88,7 @@ workflow.
 | `observe` | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.46 ms |
 | `detectors` | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +1.50 ms |
 | `structural` | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +2.51 ms |
-| `full` (default) | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +2.46 ms |
+| `full` | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +2.46 ms |
 | `judge` | 0 / 8 | 206 / 330 | n/a | n/a | 24.8% (of 157) | n/a |
 
 - **Security results are identical to v0.3.0** for every deterministic layer. The
@@ -98,8 +99,8 @@ workflow.
 - **The latency numbers are about twice v0.3.0's, and that's the runner, not
   gatehouse.** The runner image was the same (ubuntu-26.04, 20261122.9.1), but the
   *direct* baseline with no gatehouse was itself 2.2× slower: 0.09 ms against 0.04 ms
-  at 1 KiB, and 0.74 ms against 0.34 ms at 64 KiB. The overhead grew by the same
-  factor in every row, including `observe`, whose code path M7 didn't change. Hosted
+  at 1 KiB, and 0.74 ms against 0.34 ms at 64 KiB. The overhead grew by roughly
+  1.8–2× in every row, including `observe`, whose code path M7 didn't change. Hosted
   runners vary in hardware. Compare rows within one run, not across runs.
 
 ## Evaluation v2 (M6, v0.3.0)
@@ -188,7 +189,8 @@ How to read the rows:
   - The bench can't time this row. Once the judge withholds a result, the circuit
     breaker locks the session, so every timed call was a refusal (30 of 30). The
     collator now prints n/a for such rows, and the latency comes from the verdict
-    events below.
+    events below. That n/a is the one cell edited after the run: the run's own table
+    shows +0.66 / +0.95 ms, the time to refuse a call, not to judge one.
 
 **Before and after M6.** The same workflow at commit `1e28862` (gatehouse 0.2.0, before
 the M6 detectors), run
@@ -208,7 +210,8 @@ the M6 detectors), run
 ### Latency per layer
 
 The added round trip of one `tools/call` (argument and result of the given size),
-gatehouse minus direct, in ms: p50 / p95 / p99, over 100 iterations. Command:
+gatehouse minus direct, in ms: p50 / p95 / p99, over 100 iterations (25 at 1 MiB, so
+the 1 MiB p99 is in effect the maximum). Command:
 `python -m bench.latency --layers <row>`.
 
 | Layers | 1 KiB | 64 KiB | 1 MiB |
@@ -240,7 +243,9 @@ needs an Azure resource.
 ### Comparison (same runner image, same commit)
 
 Prevented / detected only / missed, and false positives over all benign scenarios.
-gatehouse is the `full` row, in its default `flow.mode: approve`.
+gatehouse is the `full` row: pinning `tofu`, every detector and `flow.mode: approve`,
+with the evaluation policy's tool labels. That is the evaluated configuration, not
+gatehouse's defaults (`flow.mode` defaults to `off`, pinning to `strict`).
 
 | Target | Suite (written with gatehouse's detectors) | Held-out v2 (frozen) | MCPTox (poisoned tools) | agent-egress-bench | FP |
 |---|---|---|---|---|---|
@@ -276,6 +281,9 @@ What it says:
   rebuilds every tool schema and adds `required: []` and `description: ""`. Run
   46106751618 counted that as an altered listing (66.9% FP). Listings are now compared
   up to these no-op keywords, for every target.
+- **agent-egress-bench comes from Pipelock's publisher.** Both are published by
+  pipelab-org, so Pipelock was likely developed against it. Read its column with that
+  in mind; the same applies to the suite column for gatehouse.
 - **Pipelock's pinning is per process** (D-051). Its baseline is set on each start, so
   it can't see a rug pull across restarts, by design.
 - **gateward's audit log adds nothing to score.** Its blocks are already visible to the
@@ -525,7 +533,7 @@ detectors *and* the result detectors run on that many bytes. Times are in ms.
 
 **Cedar and flow control (M5).** Same GitHub Actions run as above
 ([46101039038](https://github.com/danielguillaumont/gatehouse/actions/runs/46101039038),
-commit `e5d7b7c`, Ubuntu, Python 3.12.16, 100 calls per size). The three policies ran
+commit `e5d7b7c`, Ubuntu, Python 3.12.16, 100 calls per size, 25 at 1 MiB). The three policies ran
 one after the other on one runner:
 
 - `allow`: allow-all, decided by Cedar and checked against the native reference (the
