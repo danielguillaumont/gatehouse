@@ -6,11 +6,13 @@ GitHub release. Publishing the release runs `.github/workflows/release.yml` (D-0
 | Job | What it publishes |
 |---|---|
 | `dist` | sdist, wheel and a CycloneDX 1.5 SBOM (`gatehouse-<version>.cdx.json`, from `uv.lock`) as release assets, with build-provenance and SBOM attestations |
-| `image` | `ghcr.io/danielguillaumont/gatehouse:<version>` (and `<major>.<minor>`), with BuildKit provenance and SBOM plus a GitHub attestation |
+| `image` | `ghcr.io/danielguillaumont/gatehouse:<version>` (and `<major>.<minor>`), with BuildKit provenance and SBOM plus a GitHub attestation, but only if the repository variable `GHCR_PUBLISH` is `true` (it's always built and smoke-tested) |
 | `pypi` | the sdist and wheel on PyPI through trusted publishing, but only if the repository variable `PYPI_PUBLISH` is `true` |
 
 A push that changes the packaging (`Dockerfile`, `pyproject.toml`, the workflow) and a
-manual run both build and smoke-test everything, but publish nothing.
+manual run without a tag both build and smoke-test everything, but publish nothing. A
+manual run with `tag: vX.Y.Z` publishes the assets of that existing release, as if it
+had just been published (`gh workflow run release.yml -f tag=vX.Y.Z`).
 
 ## Steps
 
@@ -32,8 +34,9 @@ manual run both build and smoke-test everything, but publish nothing.
   `PYPI_PUBLISH` to `true`. Until then, the `pypi` job is skipped, and installing
   works from git: `uv tool install git+https://github.com/danielguillaumont/gatehouse`.
   The name `gatehouse` on PyPI must be free or yours; check before the first release.
-- **GHCR visibility.** A package pushed from a workflow starts out private. To make it
-  public, go to Packages → gatehouse → Package settings → Change visibility.
+- **GHCR.** Set the repository variable `GHCR_PUBLISH` to `true` to push the image.
+  Then check the package's visibility under Packages → gatehouse → Package settings,
+  and choose public or private as you want it.
 
 ## Verifying a release
 

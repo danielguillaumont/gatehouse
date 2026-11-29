@@ -1290,6 +1290,11 @@ PyPI behind an explicit switch.**
   provenance `mode=max`) and uploads them to the release and GHCR. PyPI uses trusted
   publishing (OIDC, no stored token) and runs only when the repository variable
   `PYPI_PUBLISH` is `true`.
+- *GHCR behind a switch too* (added before v0.5.0). The image push needs the
+  repository variable `GHCR_PUBLISH`. Publishing a package under the owner's account is
+  the owner's call, the same as PyPI. A manual run with `tag` publishes the assets of an
+  existing release. That's how v0.5.0 got its dist, SBOM and attestations, while the
+  release event ran with the tag's older workflow, which had no image switch, disabled.
 - *Why a switch for PyPI.* The first upload claims the project name and can't be taken
   back. It's the owner's decision and needs the owner's PyPI account. Until then, the
   job is skipped rather than failing.
