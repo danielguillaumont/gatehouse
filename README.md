@@ -173,6 +173,12 @@ With Claude Code:
 claude mcp add weather -- uv run gatehouse run --name weather --policy demo/policy.yaml -- uv run python demo/weather_server.py
 ```
 
+The Claude Code plugin in [`claude-plugin/`](claude-plugin/README.md) adds a failsafe:
+a PreToolUse hook that blocks MCP calls to any server that doesn't run through gatehouse
+(for example, one added by hand later), plus `/gatehouse:status` and `/gatehouse:review`.
+Install it with `claude plugin marketplace add danielguillaumont/gatehouse`, then
+`claude plugin install gatehouse@gatehouse`.
+
 To wrap every stdio server you already have in Claude Code, Cursor and VS Code, run
 `gatehouse init` from your project. It shows the plan and changes nothing until you add
 `--write`. It backs up each file first, and `gatehouse init --restore` undoes it. If you

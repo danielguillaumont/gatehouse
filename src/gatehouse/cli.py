@@ -9,6 +9,7 @@
     gatehouse policy compile FILE [--out DIR] [--pins FILE]
     gatehouse policy prove FILE --invariants FILE [--pins FILE] [--cedar PATH] [--require-symcc]
     gatehouse table-schema
+    gatehouse hook claude-pre-tool-use       (Claude Code PreToolUse hook; reads stdin)
     gatehouse init [--write] [--unwrap] [--restore [ID]]
     gatehouse learn --policy P [--since 30d] [--min-sessions 5] [--out FILE]
     gatehouse tail [--plain] [--notable] [--from-start]
@@ -167,6 +168,7 @@ def _parser() -> argparse.ArgumentParser:
         "--require-symcc", action="store_true", help="fail unless symcc can run (for CI)"
     )
     from gatehouse.control_cli import add_parsers
+    from gatehouse.hook import add_parser as add_hook
     from gatehouse.init_cli import add_parser as add_init
     from gatehouse.learn import add_parser as add_learn
     from gatehouse.report import add_parser as add_report
@@ -174,6 +176,7 @@ def _parser() -> argparse.ArgumentParser:
 
     add_parsers(sub)
     add_learn(sub)
+    add_hook(sub)
     add_init(sub)
     add_report(sub)
     add_tail(sub)
@@ -182,6 +185,19 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     own, command = _split_command(sys.argv[1:] if argv is None else argv)
+    if own[:1] == ["hook"]:
+        # A Claude Code hook lets the call through on any exit code but 2, so the hook
+        # never exits any other way, not even on a usage error (D-062).
+        try:
+            from gatehouse.hook import cmd_hook
+
+            if own[1:] != ["claude-pre-tool-use"]:
+                _err("gatehouse hook: usage: gatehouse hook claude-pre-tool-use")
+                return 2
+            return cmd_hook(None)
+        except BaseException:
+            _err("gatehouse hook: internal error. Blocked.")
+            return 2
     args = _parser().parse_args(own)
 
     if args.cmd == "run":

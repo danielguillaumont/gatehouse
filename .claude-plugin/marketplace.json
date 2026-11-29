@@ -1,0 +1,14 @@
+{
+  "name": "gatehouse",
+  "owner": {
+    "name": "danielguillaumont"
+  },
+  "description": "gatehouse, a security proxy for MCP: the Claude Code plugin with its PreToolUse failsafe.",
+  "plugins": [
+    {
+      "name": "gatehouse",
+      "source": "./claude-plugin",
+      "description": "Blocks MCP calls to servers that don't run through gatehouse; /gatehouse:init, :status, :review."
+    }
+  ]
+}

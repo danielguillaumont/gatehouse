@@ -1244,3 +1244,32 @@ restorable backup outside the project.**
   only reads metadata, and the frame goes through `parse_frame` as well.
 - *Fuzzing from now on.* `fuzz/fuzz_framing.py` (atheris 3.1.0, Linux CI job `fuzz` on
   framer changes and weekly). Its oracle also runs on every platform in pytest.
+
+**D-062 (2026-11-29) A Claude Code plugin whose PreToolUse hook blocks MCP calls to
+unwrapped servers, failing closed.**
+- *Decision.* `claude-plugin/` (marketplace at `.claude-plugin/marketplace.json`) ships a
+  PreToolUse hook on `^mcp__.*` that runs `gatehouse hook claude-pre-tool-use`. A call
+  goes ahead only if every Claude Code config entry with that server name (`.mcp.json`,
+  `~/.claude.json` user and local scopes) runs through `gatehouse run`, or the server
+  matches `GATEHOUSE_HOOK_ALLOW`. It also ships `/gatehouse:init` (dry-run plan),
+  `/gatehouse:status` and `/gatehouse:review`, which only show state.
+- *Failing closed.* The Claude Code hooks documentation (read 2026-11-29) says that any
+  exit code other than 2 is a non-blocking error and the call goes ahead, and so does a
+  hook that fails to start or times out. So:
+  - the hook exits 2 on every refusal and on every error, including a usage error, and
+    `cli.main` routes `hook` before argparse so nothing can exit 1;
+  - hooks.json uses exec form (`command` plus `args`, no shell, the same on Windows
+    and Linux) with `onFailure: block`, which covers gatehouse not being installed.
+    That needs Claude Code 2.1.295 or later.
+- *Why unknown means blocked.* Plugin-bundled servers, claude.ai connectors and managed
+  servers aren't in the files gatehouse reads, so it can't tell whether they're
+  wrapped. The allowlist variable is the explicit escape hatch, and the denial reason
+  names it.
+- *Why the commands don't act.* Releasing a quarantined result, unlocking a session and
+  granting are the actions an injected agent would want. They stay in the user's own
+  prompt (`! gatehouse review release ID`). A test checks that no plugin command
+  pre-executes them.
+- *Alternatives.* An http hook to a local gatehouse daemon: rejected, since it needs a
+  daemon, and an unreachable daemon is the failure case. Matching each server by name in
+  the hooks.json matcher: rejected, because a server added later would slip past it,
+  which is exactly the case this hook is for.

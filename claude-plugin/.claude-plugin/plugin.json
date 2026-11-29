@@ -1,0 +1,21 @@
+{
+  "name": "gatehouse",
+  "version": "0.5.0",
+  "description": "Blocks MCP calls to servers that don't run through gatehouse, and adds /gatehouse:init, /gatehouse:status and /gatehouse:review.",
+  "author": {
+    "name": "danielguillaumont",
+    "url": "https://github.com/danielguillaumont"
+  },
+  "homepage": "https://github.com/danielguillaumont/gatehouse",
+  "repository": "https://github.com/danielguillaumont/gatehouse",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "security",
+    "proxy",
+    "sentinel"
+  ],
+  "network": {
+    "hosts": []
+  }
+}
