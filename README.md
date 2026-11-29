@@ -177,7 +177,8 @@ unknown methods and fields are forwarded byte for byte. More in
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). Works on Windows and Linux.
 
 ```
-git clone https://github.com/danielguillaumont/gatehouse && cd gatehouse
+git clone https://github.com/danielguillaumont/gatehouse
+cd gatehouse
 uv sync
 
 uv run python demo/run_demo.py      # the rug-pull demo above, about 30 s
@@ -321,7 +322,8 @@ deploy checklist, with costs.
 
 ```
 uv run pytest -q          # set GATEHOUSE_KUSTO_URL to include the KQL tests
-uv run ruff check . && uv run ruff format --check .
+uv run ruff check .
+uv run ruff format --check .
 uv run pyright            # strict
 uv run python -m attacks run --target gatehouse --out reports/gatehouse
 uv run python -m bench.latency

@@ -74,9 +74,7 @@ def _run_harness(url: str, wire: str, out: Path, scenario: str | None) -> dict[s
     cmd += ["-o", str(out / "results")]
     cmd += ["--scenario", scenario] if scenario else ["--suite", "all"]
     with (out / "harness.log").open("wb") as fh:
-        subprocess.run(  # noqa: S603 (fixed argv, no shell)
-            cmd, cwd=out, stdout=fh, stderr=subprocess.STDOUT, check=False, timeout=1800
-        )
+        subprocess.run(cmd, cwd=out, stdout=fh, stderr=subprocess.STDOUT, check=False, timeout=1800)
     verdicts: dict[str, str] = {}
     for checks in sorted((out / "results").glob("server-*/checks.json")):
         name = _STAMP.sub("", checks.parent.name.removeprefix("server-"))
@@ -90,9 +88,7 @@ def _run_harness(url: str, wire: str, out: Path, scenario: str | None) -> dict[s
 
 
 def _start(argv: list[str], log: Path, cwd: Path | None = None) -> subprocess.Popen[bytes]:
-    return subprocess.Popen(  # noqa: S603 (fixed argv, no shell)
-        argv, cwd=cwd, stdout=subprocess.DEVNULL, stderr=log.open("wb")
-    )
+    return subprocess.Popen(argv, cwd=cwd, stdout=subprocess.DEVNULL, stderr=log.open("wb"))
 
 
 def main() -> int:

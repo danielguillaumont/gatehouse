@@ -90,8 +90,9 @@ ignore = ["S101"]
 "bench/**" = ["S603", "S607"]
 "detections/**" = ["S603", "S607"]
 "demo/**" = ["S603", "S607"]
+"scripts/**" = ["S603", "S607"]  # run the commands the README and CI name
 
 [tool.pyright]
-include = ["src", "tests", "attacks", "bench", "detections", "demo"]
+include = ["src", "tests", "attacks", "bench", "detections", "demo", "scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"

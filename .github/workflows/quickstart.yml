@@ -1,0 +1,38 @@
+# The README quick start, run as written from a fresh clone on Linux (bash) and Windows
+# (Windows PowerShell 5.1). scripts/check_quickstart.py reads the commands from README.md,
+# so this tests whatever the README says.
+name: quickstart
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "demo/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "scripts/check_quickstart.py"
+      - ".github/workflows/quickstart.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fresh-clone:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5 # only for the checker script; the test clones afresh
+      - uses: astral-sh/setup-uv@v7 # the README's stated prerequisite (with Python 3.11+)
+      - run: uv run python scripts/check_quickstart.py --ref ${{ github.sha }}

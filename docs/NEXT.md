@@ -18,6 +18,8 @@ MVP, M2, the Sentinel integration and the M3 evaluation are complete.
   - detections (Kusto emulator)
   - infra (Bicep compile)
   - gitleaks (full history)
+  - quickstart (the README quick start from a fresh clone: bash on ubuntu, Windows
+    PowerShell 5.1 on windows; D-066)
   - conformance (official MCP suite, direct vs through `gatehouse serve`; on proxy
     changes and weekly)
 

@@ -1358,3 +1358,28 @@ of the scheduled versions.**
   the twins single-event and keep the fields the playbooks need.
 - *Not measured.* Block-to-lock time needs a deployment (`docs/sentinel-setup.md`,
   section 7).
+
+**D-066 (2026-11-29) The README quick start is tested as written, from a fresh clone,
+on Linux and Windows.**
+- *Decision.* `quickstart.yml` runs `scripts/check_quickstart.py` on ubuntu (bash) and
+  windows (Windows PowerShell 5.1), on pushes that touch the README, the demo or the
+  code, and weekly. The script reads the commands from README.md at run time, so it
+  tests whatever the README says. It clones the public repository, checks out the
+  commit under test, and runs each line in the shell a reader on that OS would use.
+- *What it found.* `git clone … && cd gatehouse` is a parse error in Windows PowerShell
+  5.1, the default shell on Windows ("The token '&&' is not a valid statement
+  separator in this version"). That was the README's first command, under "Works on
+  Windows and Linux". The line is now two lines, the Development block likewise, and a
+  test keeps `&&` out of README command blocks.
+- *Where it can't be literal.*
+  - `gatehouse run` waits for an MCP client, so the line is started as written and
+    driven by one: initialize, tools/list, a call that must return the forecast.
+    Piping all three requests at once doesn't work: the call arrives before the
+    tools/list result has been inspected, and gatehouse refuses it, which is the
+    intended fail-closed behaviour.
+  - `gatehouse serve` gets the demo's HTTP server as its upstream and must answer
+    initialize over HTTP.
+  - `claude` lines are skipped, because CI has no Claude Code (D-062 has the live check).
+- *Alternatives.* Copying the commands into the workflow: rejected, because the copy
+  would drift from the README. pwsh 7 on Windows: rejected, because it accepts `&&` and
+  would have hidden the problem.
