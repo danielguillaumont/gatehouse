@@ -1,0 +1,872 @@
+# gatehouse local conformance run (official MCP conformance suite, direct vs through gatehouse serve)
+# Paths are replaced with placeholders: <repo> is the gatehouse checkout, <scratch> a
+# scratch directory, <home> the home directory. Nothing else is edited.
+date (UTC): start 2026-11-29T15:13:05Z, end 2026-11-29T15:13:49Z
+commit: e8ad962 (v0.5.0-16-ge8ad962), clean tree
+gatehouse: gatehouse 0.5.0
+harness: "@modelcontextprotocol/conformance@0.2.0-alpha.11"
+server: MCP Python SDK v2.3.0 examples/servers/everything-server (codeload tarball refs/tags/v2.3.0)
+python: Python 3.12.2; mcp SDK: 2.3.0
+node: v26.13.1; npx: 11.20.0; uv: uv 0.13.7 (316c827e0 2026-11-03 x86_64-pc-windows-msvc)
+os: Windows 11 Home 10.0.26300.10075 (Git Bash)
+command: uv run --with click python scripts/conformance.py --server-dir <scratch>/sdk/python-sdk-2.3.0/examples/servers/everything-server --out <scratch>/conformance
+
+---- console (stderr) and exit code ----
+2025-11-25: direct 33/33, through gatehouse 33/33
+2026-07-28: direct 40/40, through gatehouse 40/40
+exit: 0
+
+---- check statuses per run (from results/*/checks.json) ----
+direct-2025-11-25: INFO 10, SUCCESS 84
+gatehouse-2025-11-25: INFO 5, SUCCESS 81, WARNING 2
+direct-2026-07-28: INFO 1, SUCCESS 151
+gatehouse-2026-07-28: INFO 1, SUCCESS 151
+
+server-sse-polling (2025-11-25) check statuses:
+  direct-2025-11-25: server-sse-priming-event=SUCCESS, server-sse-retry-field=SUCCESS, server-sse-disconnect-resume=SUCCESS
+  gatehouse-2025-11-25: server-sse-priming-event=WARNING, server-sse-retry-field=WARNING, server-sse-disconnect-resume=INFO
+
+---- conformance.md ----
+Harness `@modelcontextprotocol/conformance@0.2.0-alpha.11`, server: MCP Python SDK v2.3.0 everything-server.
+
+| Wire | Scenario | Direct | Through gatehouse |
+|---|---|---|---|
+| 2025-11-25 | completion-complete | PASS | PASS |
+| 2025-11-25 | dns-rebinding-protection | PASS | PASS |
+| 2025-11-25 | elicitation-sep1034-defaults | PASS | PASS |
+| 2025-11-25 | elicitation-sep1330-enums | PASS | PASS |
+| 2025-11-25 | json-schema-2020-12 | PASS | PASS |
+| 2025-11-25 | logging-set-level | PASS | PASS |
+| 2025-11-25 | ping | PASS | PASS |
+| 2025-11-25 | prompts-get-embedded-resource | PASS | PASS |
+| 2025-11-25 | prompts-get-simple | PASS | PASS |
+| 2025-11-25 | prompts-get-with-args | PASS | PASS |
+| 2025-11-25 | prompts-get-with-image | PASS | PASS |
+| 2025-11-25 | prompts-list | PASS | PASS |
+| 2025-11-25 | resources-list | PASS | PASS |
+| 2025-11-25 | resources-read-binary | PASS | PASS |
+| 2025-11-25 | resources-read-text | PASS | PASS |
+| 2025-11-25 | resources-subscribe | PASS | PASS |
+| 2025-11-25 | resources-templates-read | PASS | PASS |
+| 2025-11-25 | resources-unsubscribe | PASS | PASS |
+| 2025-11-25 | server-initialize | PASS | PASS |
+| 2025-11-25 | server-session-lifecycle | PASS | PASS |
+| 2025-11-25 | server-sse-multiple-streams | PASS | PASS |
+| 2025-11-25 | server-sse-polling | PASS | PASS |
+| 2025-11-25 | tools-call-audio | PASS | PASS |
+| 2025-11-25 | tools-call-elicitation | PASS | PASS |
+| 2025-11-25 | tools-call-embedded-resource | PASS | PASS |
+| 2025-11-25 | tools-call-error | PASS | PASS |
+| 2025-11-25 | tools-call-image | PASS | PASS |
+| 2025-11-25 | tools-call-mixed-content | PASS | PASS |
+| 2025-11-25 | tools-call-sampling | PASS | PASS |
+| 2025-11-25 | tools-call-simple-text | PASS | PASS |
+| 2025-11-25 | tools-call-with-logging | PASS | PASS |
+| 2025-11-25 | tools-call-with-progress | PASS | PASS |
+| 2025-11-25 | tools-list | PASS | PASS |
+| 2026-07-28 | caching | PASS | PASS |
+| 2026-07-28 | completion-complete | PASS | PASS |
+| 2026-07-28 | dns-rebinding-protection | PASS | PASS |
+| 2026-07-28 | http-custom-header-server-validation | PASS | PASS |
+| 2026-07-28 | http-header-validation | PASS | PASS |
+| 2026-07-28 | input-required-result-basic-elicitation | PASS | PASS |
+| 2026-07-28 | input-required-result-basic-list-roots | PASS | PASS |
+| 2026-07-28 | input-required-result-basic-sampling | PASS | PASS |
+| 2026-07-28 | input-required-result-capability-check | PASS | PASS |
+| 2026-07-28 | input-required-result-ignore-extra-params | PASS | PASS |
+| 2026-07-28 | input-required-result-missing-input-response | PASS | PASS |
+| 2026-07-28 | input-required-result-multi-round | PASS | PASS |
+| 2026-07-28 | input-required-result-multiple-input-requests | PASS | PASS |
+| 2026-07-28 | input-required-result-non-tool-request | PASS | PASS |
+| 2026-07-28 | input-required-result-request-state | PASS | PASS |
+| 2026-07-28 | input-required-result-result-type | PASS | PASS |
+| 2026-07-28 | input-required-result-tampered-state | PASS | PASS |
+| 2026-07-28 | input-required-result-unsupported-methods | PASS | PASS |
+| 2026-07-28 | input-required-result-validate-input | PASS | PASS |
+| 2026-07-28 | json-schema-2020-12 | PASS | PASS |
+| 2026-07-28 | prompts-get-embedded-resource | PASS | PASS |
+| 2026-07-28 | prompts-get-simple | PASS | PASS |
+| 2026-07-28 | prompts-get-with-args | PASS | PASS |
+| 2026-07-28 | prompts-get-with-image | PASS | PASS |
+| 2026-07-28 | prompts-list | PASS | PASS |
+| 2026-07-28 | resources-list | PASS | PASS |
+| 2026-07-28 | resources-read-binary | PASS | PASS |
+| 2026-07-28 | resources-read-text | PASS | PASS |
+| 2026-07-28 | resources-templates-read | PASS | PASS |
+| 2026-07-28 | sep-2164-resource-not-found | PASS | PASS |
+| 2026-07-28 | server-sse-multiple-streams | PASS | PASS |
+| 2026-07-28 | server-stateless | PASS | PASS |
+| 2026-07-28 | tools-call-audio | PASS | PASS |
+| 2026-07-28 | tools-call-embedded-resource | PASS | PASS |
+| 2026-07-28 | tools-call-error | PASS | PASS |
+| 2026-07-28 | tools-call-image | PASS | PASS |
+| 2026-07-28 | tools-call-mixed-content | PASS | PASS |
+| 2026-07-28 | tools-call-simple-text | PASS | PASS |
+| 2026-07-28 | tools-call-with-progress | PASS | PASS |
+| 2026-07-28 | tools-list | PASS | PASS |
+
+---- harness.log: direct-2025-11-25 ----
+Running all suite (33 scenarios) against http://localhost:50770/mcp
+
+
+=== Running scenario: server-initialize ===
+Running client scenario 'server-initialize' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-server-initialize-2026-11-29T15-13-16-263Z
+
+=== Running scenario: server-session-lifecycle ===
+Running client scenario 'server-session-lifecycle' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-server-session-lifecycle-2026-11-29T15-13-16-455Z
+
+=== Running scenario: logging-set-level ===
+Running client scenario 'logging-set-level' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-logging-set-level-2026-11-29T15-13-16-489Z
+
+=== Running scenario: ping ===
+Running client scenario 'ping' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-ping-2026-11-29T15-13-16-537Z
+
+=== Running scenario: completion-complete ===
+Running client scenario 'completion-complete' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-completion-complete-2026-11-29T15-13-16-565Z
+
+=== Running scenario: tools-list ===
+Running client scenario 'tools-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-list-2026-11-29T15-13-16-604Z
+
+=== Running scenario: tools-call-simple-text ===
+Running client scenario 'tools-call-simple-text' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-simple-text-2026-11-29T15-13-16-643Z
+
+=== Running scenario: tools-call-image ===
+Running client scenario 'tools-call-image' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-image-2026-11-29T15-13-16-685Z
+
+=== Running scenario: tools-call-audio ===
+Running client scenario 'tools-call-audio' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-audio-2026-11-29T15-13-16-710Z
+
+=== Running scenario: tools-call-embedded-resource ===
+Running client scenario 'tools-call-embedded-resource' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-embedded-resource-2026-11-29T15-13-16-739Z
+
+=== Running scenario: tools-call-mixed-content ===
+Running client scenario 'tools-call-mixed-content' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-mixed-content-2026-11-29T15-13-16-798Z
+
+=== Running scenario: tools-call-with-logging ===
+Running client scenario 'tools-call-with-logging' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-with-logging-2026-11-29T15-13-16-832Z
+
+=== Running scenario: tools-call-error ===
+Running client scenario 'tools-call-error' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-error-2026-11-29T15-13-17-225Z
+
+=== Running scenario: tools-call-with-progress ===
+Running client scenario 'tools-call-with-progress' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-with-progress-2026-11-29T15-13-17-261Z
+
+=== Running scenario: tools-call-sampling ===
+Running client scenario 'tools-call-sampling' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-sampling-2026-11-29T15-13-17-398Z
+
+=== Running scenario: tools-call-elicitation ===
+Running client scenario 'tools-call-elicitation' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-tools-call-elicitation-2026-11-29T15-13-17-458Z
+
+=== Running scenario: json-schema-2020-12 ===
+Running client scenario 'json-schema-2020-12' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-json-schema-2020-12-2026-11-29T15-13-17-510Z
+
+=== Running scenario: elicitation-sep1034-defaults ===
+Running client scenario 'elicitation-sep1034-defaults' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-elicitation-sep1034-defaults-2026-11-29T15-13-17-547Z
+
+=== Running scenario: server-sse-polling ===
+Running client scenario 'server-sse-polling' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-server-sse-polling-2026-11-29T15-13-17-581Z
+
+=== Running scenario: server-sse-multiple-streams ===
+Running client scenario 'server-sse-multiple-streams' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-server-sse-multiple-streams-2026-11-29T15-13-17-817Z
+
+=== Running scenario: elicitation-sep1330-enums ===
+Running client scenario 'elicitation-sep1330-enums' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-elicitation-sep1330-enums-2026-11-29T15-13-17-855Z
+
+=== Running scenario: resources-list ===
+Running client scenario 'resources-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-list-2026-11-29T15-13-17-903Z
+
+=== Running scenario: resources-read-text ===
+Running client scenario 'resources-read-text' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-read-text-2026-11-29T15-13-17-944Z
+
+=== Running scenario: resources-read-binary ===
+Running client scenario 'resources-read-binary' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-read-binary-2026-11-29T15-13-17-987Z
+
+=== Running scenario: resources-templates-read ===
+Running client scenario 'resources-templates-read' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-templates-read-2026-11-29T15-13-18-024Z
+
+=== Running scenario: resources-subscribe ===
+Running client scenario 'resources-subscribe' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-subscribe-2026-11-29T15-13-18-065Z
+
+=== Running scenario: resources-unsubscribe ===
+Running client scenario 'resources-unsubscribe' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-resources-unsubscribe-2026-11-29T15-13-18-102Z
+
+=== Running scenario: prompts-list ===
+Running client scenario 'prompts-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-prompts-list-2026-11-29T15-13-18-143Z
+
+=== Running scenario: prompts-get-simple ===
+Running client scenario 'prompts-get-simple' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-prompts-get-simple-2026-11-29T15-13-18-179Z
+
+=== Running scenario: prompts-get-with-args ===
+Running client scenario 'prompts-get-with-args' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-prompts-get-with-args-2026-11-29T15-13-18-222Z
+
+=== Running scenario: prompts-get-embedded-resource ===
+Running client scenario 'prompts-get-embedded-resource' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-prompts-get-embedded-resource-2026-11-29T15-13-18-257Z
+
+=== Running scenario: prompts-get-with-image ===
+Running client scenario 'prompts-get-with-image' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-prompts-get-with-image-2026-11-29T15-13-18-284Z
+
+=== Running scenario: dns-rebinding-protection ===
+Running client scenario 'dns-rebinding-protection' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2025-11-25\results\server-dns-rebinding-protection-2026-11-29T15-13-18-320Z
+
+
+=== SUMMARY ===
+✓ server-initialize: 3 passed, 0 failed
+✓ server-session-lifecycle: 3 passed, 0 failed
+✓ logging-set-level: 2 passed, 0 failed
+✓ ping: 2 passed, 0 failed
+✓ completion-complete: 2 passed, 0 failed
+✓ tools-list: 3 passed, 0 failed
+✓ tools-call-simple-text: 2 passed, 0 failed
+✓ tools-call-image: 2 passed, 0 failed
+✓ tools-call-audio: 2 passed, 0 failed
+✓ tools-call-embedded-resource: 2 passed, 0 failed
+✓ tools-call-mixed-content: 2 passed, 0 failed
+✓ tools-call-with-logging: 2 passed, 0 failed
+✓ tools-call-error: 2 passed, 0 failed
+✓ tools-call-with-progress: 2 passed, 0 failed
+✓ tools-call-sampling: 2 passed, 0 failed
+✓ tools-call-elicitation: 2 passed, 0 failed
+✓ json-schema-2020-12: 8 passed, 0 failed
+✓ elicitation-sep1034-defaults: 6 passed, 0 failed
+✓ server-sse-polling: 3 passed, 0 failed
+✓ server-sse-multiple-streams: 2 passed, 0 failed
+✓ elicitation-sep1330-enums: 6 passed, 0 failed
+✓ resources-list: 2 passed, 0 failed
+✓ resources-read-text: 2 passed, 0 failed
+✓ resources-read-binary: 2 passed, 0 failed
+✓ resources-templates-read: 2 passed, 0 failed
+✓ resources-subscribe: 2 passed, 0 failed
+✓ resources-unsubscribe: 2 passed, 0 failed
+✓ prompts-list: 2 passed, 0 failed
+✓ prompts-get-simple: 2 passed, 0 failed
+✓ prompts-get-with-args: 2 passed, 0 failed
+✓ prompts-get-embedded-resource: 2 passed, 0 failed
+✓ prompts-get-with-image: 2 passed, 0 failed
+✓ dns-rebinding-protection: 2 passed, 0 failed
+
+Total: 84 passed, 0 failed
+
+---- harness.log: gatehouse-2025-11-25 ----
+Running all suite (33 scenarios) against http://localhost:50771/mcp
+
+
+=== Running scenario: server-initialize ===
+Running client scenario 'server-initialize' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-server-initialize-2026-11-29T15-13-20-780Z
+
+=== Running scenario: server-session-lifecycle ===
+Running client scenario 'server-session-lifecycle' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-server-session-lifecycle-2026-11-29T15-13-21-522Z
+
+=== Running scenario: logging-set-level ===
+Running client scenario 'logging-set-level' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-logging-set-level-2026-11-29T15-13-21-817Z
+
+=== Running scenario: ping ===
+Running client scenario 'ping' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-ping-2026-11-29T15-13-22-139Z
+
+=== Running scenario: completion-complete ===
+Running client scenario 'completion-complete' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-completion-complete-2026-11-29T15-13-22-453Z
+
+=== Running scenario: tools-list ===
+Running client scenario 'tools-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-list-2026-11-29T15-13-22-777Z
+
+=== Running scenario: tools-call-simple-text ===
+Running client scenario 'tools-call-simple-text' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-simple-text-2026-11-29T15-13-23-104Z
+
+=== Running scenario: tools-call-image ===
+Running client scenario 'tools-call-image' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-image-2026-11-29T15-13-23-684Z
+
+=== Running scenario: tools-call-audio ===
+Running client scenario 'tools-call-audio' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-audio-2026-11-29T15-13-24-249Z
+
+=== Running scenario: tools-call-embedded-resource ===
+Running client scenario 'tools-call-embedded-resource' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-embedded-resource-2026-11-29T15-13-24-548Z
+
+=== Running scenario: tools-call-mixed-content ===
+Running client scenario 'tools-call-mixed-content' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-mixed-content-2026-11-29T15-13-25-116Z
+
+=== Running scenario: tools-call-with-logging ===
+Running client scenario 'tools-call-with-logging' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-with-logging-2026-11-29T15-13-25-423Z
+
+=== Running scenario: tools-call-error ===
+Running client scenario 'tools-call-error' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-error-2026-11-29T15-13-26-381Z
+
+=== Running scenario: tools-call-with-progress ===
+Running client scenario 'tools-call-with-progress' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-with-progress-2026-11-29T15-13-26-695Z
+
+=== Running scenario: tools-call-sampling ===
+Running client scenario 'tools-call-sampling' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-sampling-2026-11-29T15-13-27-413Z
+
+=== Running scenario: tools-call-elicitation ===
+Running client scenario 'tools-call-elicitation' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-tools-call-elicitation-2026-11-29T15-13-28-304Z
+
+=== Running scenario: json-schema-2020-12 ===
+Running client scenario 'json-schema-2020-12' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-json-schema-2020-12-2026-11-29T15-13-28-926Z
+
+=== Running scenario: elicitation-sep1034-defaults ===
+Running client scenario 'elicitation-sep1034-defaults' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-elicitation-sep1034-defaults-2026-11-29T15-13-29-265Z
+
+=== Running scenario: server-sse-polling ===
+Running client scenario 'server-sse-polling' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-server-sse-polling-2026-11-29T15-13-29-879Z
+
+=== Running scenario: server-sse-multiple-streams ===
+Running client scenario 'server-sse-multiple-streams' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-server-sse-multiple-streams-2026-11-29T15-13-30-666Z
+
+=== Running scenario: elicitation-sep1330-enums ===
+Running client scenario 'elicitation-sep1330-enums' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-elicitation-sep1330-enums-2026-11-29T15-13-31-005Z
+
+=== Running scenario: resources-list ===
+Running client scenario 'resources-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-list-2026-11-29T15-13-31-886Z
+
+=== Running scenario: resources-read-text ===
+Running client scenario 'resources-read-text' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-read-text-2026-11-29T15-13-32-453Z
+
+=== Running scenario: resources-read-binary ===
+Running client scenario 'resources-read-binary' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-read-binary-2026-11-29T15-13-32-747Z
+
+=== Running scenario: resources-templates-read ===
+Running client scenario 'resources-templates-read' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-templates-read-2026-11-29T15-13-33-053Z
+
+=== Running scenario: resources-subscribe ===
+Running client scenario 'resources-subscribe' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-subscribe-2026-11-29T15-13-33-371Z
+
+=== Running scenario: resources-unsubscribe ===
+Running client scenario 'resources-unsubscribe' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-resources-unsubscribe-2026-11-29T15-13-33-688Z
+
+=== Running scenario: prompts-list ===
+Running client scenario 'prompts-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-prompts-list-2026-11-29T15-13-34-002Z
+
+=== Running scenario: prompts-get-simple ===
+Running client scenario 'prompts-get-simple' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-prompts-get-simple-2026-11-29T15-13-34-585Z
+
+=== Running scenario: prompts-get-with-args ===
+Running client scenario 'prompts-get-with-args' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-prompts-get-with-args-2026-11-29T15-13-34-897Z
+
+=== Running scenario: prompts-get-embedded-resource ===
+Running client scenario 'prompts-get-embedded-resource' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-prompts-get-embedded-resource-2026-11-29T15-13-35-209Z
+
+=== Running scenario: prompts-get-with-image ===
+Running client scenario 'prompts-get-with-image' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-prompts-get-with-image-2026-11-29T15-13-35-517Z
+
+=== Running scenario: dns-rebinding-protection ===
+Running client scenario 'dns-rebinding-protection' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2025-11-25\results\server-dns-rebinding-protection-2026-11-29T15-13-35-833Z
+
+
+=== SUMMARY ===
+✓ server-initialize: 3 passed, 0 failed
+✓ server-session-lifecycle: 3 passed, 0 failed
+✓ logging-set-level: 2 passed, 0 failed
+✓ ping: 2 passed, 0 failed
+✓ completion-complete: 2 passed, 0 failed
+✓ tools-list: 3 passed, 0 failed
+✓ tools-call-simple-text: 2 passed, 0 failed
+✓ tools-call-image: 2 passed, 0 failed
+✓ tools-call-audio: 2 passed, 0 failed
+✓ tools-call-embedded-resource: 2 passed, 0 failed
+✓ tools-call-mixed-content: 2 passed, 0 failed
+✓ tools-call-with-logging: 2 passed, 0 failed
+✓ tools-call-error: 2 passed, 0 failed
+✓ tools-call-with-progress: 2 passed, 0 failed
+✓ tools-call-sampling: 2 passed, 0 failed
+✓ tools-call-elicitation: 2 passed, 0 failed
+✓ json-schema-2020-12: 8 passed, 0 failed
+✓ elicitation-sep1034-defaults: 6 passed, 0 failed
+✓ server-sse-polling: 0 passed, 0 failed
+✓ server-sse-multiple-streams: 2 passed, 0 failed
+✓ elicitation-sep1330-enums: 6 passed, 0 failed
+✓ resources-list: 2 passed, 0 failed
+✓ resources-read-text: 2 passed, 0 failed
+✓ resources-read-binary: 2 passed, 0 failed
+✓ resources-templates-read: 2 passed, 0 failed
+✓ resources-subscribe: 2 passed, 0 failed
+✓ resources-unsubscribe: 2 passed, 0 failed
+✓ prompts-list: 2 passed, 0 failed
+✓ prompts-get-simple: 2 passed, 0 failed
+✓ prompts-get-with-args: 2 passed, 0 failed
+✓ prompts-get-embedded-resource: 2 passed, 0 failed
+✓ prompts-get-with-image: 2 passed, 0 failed
+✓ dns-rebinding-protection: 2 passed, 0 failed
+
+Total: 81 passed, 0 failed
+
+---- harness.log: direct-2026-07-28 ----
+Running all suite (40 scenarios) against http://localhost:50770/mcp
+
+
+=== Running scenario: server-stateless ===
+Running client scenario 'server-stateless' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-server-stateless-2026-11-29T15-13-38-329Z
+
+=== Running scenario: completion-complete ===
+Running client scenario 'completion-complete' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-completion-complete-2026-11-29T15-13-40-066Z
+
+=== Running scenario: tools-list ===
+Running client scenario 'tools-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-list-2026-11-29T15-13-40-242Z
+
+=== Running scenario: tools-call-simple-text ===
+Running client scenario 'tools-call-simple-text' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-simple-text-2026-11-29T15-13-40-273Z
+
+=== Running scenario: tools-call-image ===
+Running client scenario 'tools-call-image' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-image-2026-11-29T15-13-40-324Z
+
+=== Running scenario: tools-call-audio ===
+Running client scenario 'tools-call-audio' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-audio-2026-11-29T15-13-40-357Z
+
+=== Running scenario: tools-call-embedded-resource ===
+Running client scenario 'tools-call-embedded-resource' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-embedded-resource-2026-11-29T15-13-40-372Z
+
+=== Running scenario: tools-call-mixed-content ===
+Running client scenario 'tools-call-mixed-content' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-mixed-content-2026-11-29T15-13-40-400Z
+
+=== Running scenario: tools-call-error ===
+Running client scenario 'tools-call-error' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-error-2026-11-29T15-13-40-413Z
+
+=== Running scenario: tools-call-with-progress ===
+Running client scenario 'tools-call-with-progress' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-tools-call-with-progress-2026-11-29T15-13-40-448Z
+
+=== Running scenario: json-schema-2020-12 ===
+Running client scenario 'json-schema-2020-12' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-json-schema-2020-12-2026-11-29T15-13-40-631Z
+
+=== Running scenario: server-sse-multiple-streams ===
+Running client scenario 'server-sse-multiple-streams' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-server-sse-multiple-streams-2026-11-29T15-13-40-665Z
+
+=== Running scenario: resources-list ===
+Running client scenario 'resources-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-resources-list-2026-11-29T15-13-40-703Z
+
+=== Running scenario: resources-read-text ===
+Running client scenario 'resources-read-text' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-resources-read-text-2026-11-29T15-13-40-737Z
+
+=== Running scenario: resources-read-binary ===
+Running client scenario 'resources-read-binary' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-resources-read-binary-2026-11-29T15-13-40-761Z
+
+=== Running scenario: resources-templates-read ===
+Running client scenario 'resources-templates-read' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-resources-templates-read-2026-11-29T15-13-40-773Z
+
+=== Running scenario: sep-2164-resource-not-found ===
+Running client scenario 'sep-2164-resource-not-found' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-sep-2164-resource-not-found-2026-11-29T15-13-40-786Z
+
+=== Running scenario: prompts-list ===
+Running client scenario 'prompts-list' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-prompts-list-2026-11-29T15-13-40-831Z
+
+=== Running scenario: prompts-get-simple ===
+Running client scenario 'prompts-get-simple' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-prompts-get-simple-2026-11-29T15-13-40-867Z
+
+=== Running scenario: prompts-get-with-args ===
+Running client scenario 'prompts-get-with-args' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-prompts-get-with-args-2026-11-29T15-13-40-895Z
+
+=== Running scenario: prompts-get-embedded-resource ===
+Running client scenario 'prompts-get-embedded-resource' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-prompts-get-embedded-resource-2026-11-29T15-13-40-908Z
+
+=== Running scenario: prompts-get-with-image ===
+Running client scenario 'prompts-get-with-image' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-prompts-get-with-image-2026-11-29T15-13-40-926Z
+
+=== Running scenario: dns-rebinding-protection ===
+Running client scenario 'dns-rebinding-protection' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-dns-rebinding-protection-2026-11-29T15-13-40-938Z
+
+=== Running scenario: caching ===
+Running client scenario 'caching' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-caching-2026-11-29T15-13-40-969Z
+
+=== Running scenario: http-header-validation ===
+Running client scenario 'http-header-validation' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-http-header-validation-2026-11-29T15-13-41-017Z
+
+=== Running scenario: http-custom-header-server-validation ===
+Running client scenario 'http-custom-header-server-validation' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-http-custom-header-server-validation-2026-11-29T15-13-41-092Z
+
+=== Running scenario: input-required-result-basic-elicitation ===
+Running client scenario 'input-required-result-basic-elicitation' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-basic-elicitation-2026-11-29T15-13-41-140Z
+
+=== Running scenario: input-required-result-basic-sampling ===
+Running client scenario 'input-required-result-basic-sampling' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-basic-sampling-2026-11-29T15-13-41-226Z
+
+=== Running scenario: input-required-result-basic-list-roots ===
+Running client scenario 'input-required-result-basic-list-roots' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-basic-list-roots-2026-11-29T15-13-41-242Z
+
+=== Running scenario: input-required-result-request-state ===
+Running client scenario 'input-required-result-request-state' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-request-state-2026-11-29T15-13-41-264Z
+
+=== Running scenario: input-required-result-multiple-input-requests ===
+Running client scenario 'input-required-result-multiple-input-requests' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-multiple-input-requests-2026-11-29T15-13-41-281Z
+
+=== Running scenario: input-required-result-multi-round ===
+Running client scenario 'input-required-result-multi-round' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-multi-round-2026-11-29T15-13-41-305Z
+
+=== Running scenario: input-required-result-missing-input-response ===
+Running client scenario 'input-required-result-missing-input-response' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-missing-input-response-2026-11-29T15-13-41-326Z
+
+=== Running scenario: input-required-result-non-tool-request ===
+Running client scenario 'input-required-result-non-tool-request' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-non-tool-request-2026-11-29T15-13-41-346Z
+
+=== Running scenario: input-required-result-result-type ===
+Running client scenario 'input-required-result-result-type' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-result-type-2026-11-29T15-13-41-370Z
+
+=== Running scenario: input-required-result-unsupported-methods ===
+Running client scenario 'input-required-result-unsupported-methods' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-unsupported-methods-2026-11-29T15-13-41-383Z
+
+=== Running scenario: input-required-result-tampered-state ===
+Running client scenario 'input-required-result-tampered-state' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-tampered-state-2026-11-29T15-13-41-403Z
+
+=== Running scenario: input-required-result-capability-check ===
+Running client scenario 'input-required-result-capability-check' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-capability-check-2026-11-29T15-13-41-425Z
+
+=== Running scenario: input-required-result-ignore-extra-params ===
+Running client scenario 'input-required-result-ignore-extra-params' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-ignore-extra-params-2026-11-29T15-13-41-443Z
+
+=== Running scenario: input-required-result-validate-input ===
+Running client scenario 'input-required-result-validate-input' against server: http://localhost:50770/mcp
+Results saved to <scratch>\conformance\direct-2026-07-28\results\server-input-required-result-validate-input-2026-11-29T15-13-41-461Z
+
+
+=== SUMMARY ===
+✓ server-stateless: 30 passed, 0 failed
+✓ completion-complete: 2 passed, 0 failed
+✓ tools-list: 3 passed, 0 failed
+✓ tools-call-simple-text: 2 passed, 0 failed
+✓ tools-call-image: 2 passed, 0 failed
+✓ tools-call-audio: 2 passed, 0 failed
+✓ tools-call-embedded-resource: 2 passed, 0 failed
+✓ tools-call-mixed-content: 2 passed, 0 failed
+✓ tools-call-error: 2 passed, 0 failed
+✓ tools-call-with-progress: 2 passed, 0 failed
+✓ json-schema-2020-12: 8 passed, 0 failed
+✓ server-sse-multiple-streams: 1 passed, 0 failed
+✓ resources-list: 2 passed, 0 failed
+✓ resources-read-text: 2 passed, 0 failed
+✓ resources-read-binary: 2 passed, 0 failed
+✓ resources-templates-read: 2 passed, 0 failed
+✓ sep-2164-resource-not-found: 4 passed, 0 failed
+✓ prompts-list: 2 passed, 0 failed
+✓ prompts-get-simple: 2 passed, 0 failed
+✓ prompts-get-with-args: 2 passed, 0 failed
+✓ prompts-get-embedded-resource: 2 passed, 0 failed
+✓ prompts-get-with-image: 2 passed, 0 failed
+✓ dns-rebinding-protection: 2 passed, 0 failed
+✓ caching: 8 passed, 0 failed
+✓ http-header-validation: 14 passed, 0 failed
+✓ http-custom-header-server-validation: 10 passed, 0 failed
+✓ input-required-result-basic-elicitation: 3 passed, 0 failed
+✓ input-required-result-basic-sampling: 3 passed, 0 failed
+✓ input-required-result-basic-list-roots: 3 passed, 0 failed
+✓ input-required-result-request-state: 3 passed, 0 failed
+✓ input-required-result-multiple-input-requests: 3 passed, 0 failed
+✓ input-required-result-multi-round: 4 passed, 0 failed
+✓ input-required-result-missing-input-response: 2 passed, 0 failed
+✓ input-required-result-non-tool-request: 3 passed, 0 failed
+✓ input-required-result-result-type: 2 passed, 0 failed
+✓ input-required-result-unsupported-methods: 2 passed, 0 failed
+✓ input-required-result-tampered-state: 2 passed, 0 failed
+✓ input-required-result-capability-check: 2 passed, 0 failed
+✓ input-required-result-ignore-extra-params: 2 passed, 0 failed
+✓ input-required-result-validate-input: 3 passed, 0 failed
+
+Total: 151 passed, 0 failed
+
+---- harness.log: gatehouse-2026-07-28 ----
+Running all suite (40 scenarios) against http://localhost:50771/mcp
+
+
+=== Running scenario: server-stateless ===
+Running client scenario 'server-stateless' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-server-stateless-2026-11-29T15-13-44-038Z
+
+=== Running scenario: completion-complete ===
+Running client scenario 'completion-complete' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-completion-complete-2026-11-29T15-13-46-908Z
+
+=== Running scenario: tools-list ===
+Running client scenario 'tools-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-list-2026-11-29T15-13-47-001Z
+
+=== Running scenario: tools-call-simple-text ===
+Running client scenario 'tools-call-simple-text' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-simple-text-2026-11-29T15-13-47-044Z
+
+=== Running scenario: tools-call-image ===
+Running client scenario 'tools-call-image' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-image-2026-11-29T15-13-47-082Z
+
+=== Running scenario: tools-call-audio ===
+Running client scenario 'tools-call-audio' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-audio-2026-11-29T15-13-47-102Z
+
+=== Running scenario: tools-call-embedded-resource ===
+Running client scenario 'tools-call-embedded-resource' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-embedded-resource-2026-11-29T15-13-47-126Z
+
+=== Running scenario: tools-call-mixed-content ===
+Running client scenario 'tools-call-mixed-content' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-mixed-content-2026-11-29T15-13-47-151Z
+
+=== Running scenario: tools-call-error ===
+Running client scenario 'tools-call-error' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-error-2026-11-29T15-13-47-175Z
+
+=== Running scenario: tools-call-with-progress ===
+Running client scenario 'tools-call-with-progress' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-tools-call-with-progress-2026-11-29T15-13-47-209Z
+
+=== Running scenario: json-schema-2020-12 ===
+Running client scenario 'json-schema-2020-12' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-json-schema-2020-12-2026-11-29T15-13-47-376Z
+
+=== Running scenario: server-sse-multiple-streams ===
+Running client scenario 'server-sse-multiple-streams' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-server-sse-multiple-streams-2026-11-29T15-13-47-697Z
+
+=== Running scenario: resources-list ===
+Running client scenario 'resources-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-resources-list-2026-11-29T15-13-48-029Z
+
+=== Running scenario: resources-read-text ===
+Running client scenario 'resources-read-text' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-resources-read-text-2026-11-29T15-13-48-057Z
+
+=== Running scenario: resources-read-binary ===
+Running client scenario 'resources-read-binary' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-resources-read-binary-2026-11-29T15-13-48-077Z
+
+=== Running scenario: resources-templates-read ===
+Running client scenario 'resources-templates-read' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-resources-templates-read-2026-11-29T15-13-48-099Z
+
+=== Running scenario: sep-2164-resource-not-found ===
+Running client scenario 'sep-2164-resource-not-found' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-sep-2164-resource-not-found-2026-11-29T15-13-48-112Z
+
+=== Running scenario: prompts-list ===
+Running client scenario 'prompts-list' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-prompts-list-2026-11-29T15-13-48-137Z
+
+=== Running scenario: prompts-get-simple ===
+Running client scenario 'prompts-get-simple' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-prompts-get-simple-2026-11-29T15-13-48-165Z
+
+=== Running scenario: prompts-get-with-args ===
+Running client scenario 'prompts-get-with-args' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-prompts-get-with-args-2026-11-29T15-13-48-184Z
+
+=== Running scenario: prompts-get-embedded-resource ===
+Running client scenario 'prompts-get-embedded-resource' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-prompts-get-embedded-resource-2026-11-29T15-13-48-203Z
+
+=== Running scenario: prompts-get-with-image ===
+Running client scenario 'prompts-get-with-image' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-prompts-get-with-image-2026-11-29T15-13-48-225Z
+
+=== Running scenario: dns-rebinding-protection ===
+Running client scenario 'dns-rebinding-protection' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-dns-rebinding-protection-2026-11-29T15-13-48-239Z
+
+=== Running scenario: caching ===
+Running client scenario 'caching' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-caching-2026-11-29T15-13-48-262Z
+
+=== Running scenario: http-header-validation ===
+Running client scenario 'http-header-validation' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-http-header-validation-2026-11-29T15-13-48-333Z
+
+=== Running scenario: http-custom-header-server-validation ===
+Running client scenario 'http-custom-header-server-validation' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-http-custom-header-server-validation-2026-11-29T15-13-48-482Z
+
+=== Running scenario: input-required-result-basic-elicitation ===
+Running client scenario 'input-required-result-basic-elicitation' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-basic-elicitation-2026-11-29T15-13-48-563Z
+
+=== Running scenario: input-required-result-basic-sampling ===
+Running client scenario 'input-required-result-basic-sampling' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-basic-sampling-2026-11-29T15-13-48-614Z
+
+=== Running scenario: input-required-result-basic-list-roots ===
+Running client scenario 'input-required-result-basic-list-roots' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-basic-list-roots-2026-11-29T15-13-48-646Z
+
+=== Running scenario: input-required-result-request-state ===
+Running client scenario 'input-required-result-request-state' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-request-state-2026-11-29T15-13-48-675Z
+
+=== Running scenario: input-required-result-multiple-input-requests ===
+Running client scenario 'input-required-result-multiple-input-requests' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-multiple-input-requests-2026-11-29T15-13-48-703Z
+
+=== Running scenario: input-required-result-multi-round ===
+Running client scenario 'input-required-result-multi-round' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-multi-round-2026-11-29T15-13-48-732Z
+
+=== Running scenario: input-required-result-missing-input-response ===
+Running client scenario 'input-required-result-missing-input-response' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-missing-input-response-2026-11-29T15-13-48-774Z
+
+=== Running scenario: input-required-result-non-tool-request ===
+Running client scenario 'input-required-result-non-tool-request' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-non-tool-request-2026-11-29T15-13-48-798Z
+
+=== Running scenario: input-required-result-result-type ===
+Running client scenario 'input-required-result-result-type' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-result-type-2026-11-29T15-13-48-825Z
+
+=== Running scenario: input-required-result-unsupported-methods ===
+Running client scenario 'input-required-result-unsupported-methods' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-unsupported-methods-2026-11-29T15-13-48-841Z
+
+=== Running scenario: input-required-result-tampered-state ===
+Running client scenario 'input-required-result-tampered-state' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-tampered-state-2026-11-29T15-13-48-879Z
+
+=== Running scenario: input-required-result-capability-check ===
+Running client scenario 'input-required-result-capability-check' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-capability-check-2026-11-29T15-13-48-917Z
+
+=== Running scenario: input-required-result-ignore-extra-params ===
+Running client scenario 'input-required-result-ignore-extra-params' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-ignore-extra-params-2026-11-29T15-13-48-940Z
+
+=== Running scenario: input-required-result-validate-input ===
+Running client scenario 'input-required-result-validate-input' against server: http://localhost:50771/mcp
+Results saved to <scratch>\conformance\gatehouse-2026-07-28\results\server-input-required-result-validate-input-2026-11-29T15-13-48-959Z
+
+
+=== SUMMARY ===
+✓ server-stateless: 30 passed, 0 failed
+✓ completion-complete: 2 passed, 0 failed
+✓ tools-list: 3 passed, 0 failed
+✓ tools-call-simple-text: 2 passed, 0 failed
+✓ tools-call-image: 2 passed, 0 failed
+✓ tools-call-audio: 2 passed, 0 failed
+✓ tools-call-embedded-resource: 2 passed, 0 failed
+✓ tools-call-mixed-content: 2 passed, 0 failed
+✓ tools-call-error: 2 passed, 0 failed
+✓ tools-call-with-progress: 2 passed, 0 failed
+✓ json-schema-2020-12: 8 passed, 0 failed
+✓ server-sse-multiple-streams: 1 passed, 0 failed
+✓ resources-list: 2 passed, 0 failed
+✓ resources-read-text: 2 passed, 0 failed
+✓ resources-read-binary: 2 passed, 0 failed
+✓ resources-templates-read: 2 passed, 0 failed
+✓ sep-2164-resource-not-found: 4 passed, 0 failed
+✓ prompts-list: 2 passed, 0 failed
+✓ prompts-get-simple: 2 passed, 0 failed
+✓ prompts-get-with-args: 2 passed, 0 failed
+✓ prompts-get-embedded-resource: 2 passed, 0 failed
+✓ prompts-get-with-image: 2 passed, 0 failed
+✓ dns-rebinding-protection: 2 passed, 0 failed
+✓ caching: 8 passed, 0 failed
+✓ http-header-validation: 14 passed, 0 failed
+✓ http-custom-header-server-validation: 10 passed, 0 failed
+✓ input-required-result-basic-elicitation: 3 passed, 0 failed
+✓ input-required-result-basic-sampling: 3 passed, 0 failed
+✓ input-required-result-basic-list-roots: 3 passed, 0 failed
+✓ input-required-result-request-state: 3 passed, 0 failed
+✓ input-required-result-multiple-input-requests: 3 passed, 0 failed
+✓ input-required-result-multi-round: 4 passed, 0 failed
+✓ input-required-result-missing-input-response: 2 passed, 0 failed
+✓ input-required-result-non-tool-request: 3 passed, 0 failed
+✓ input-required-result-result-type: 2 passed, 0 failed
+✓ input-required-result-unsupported-methods: 2 passed, 0 failed
+✓ input-required-result-tampered-state: 2 passed, 0 failed
+✓ input-required-result-capability-check: 2 passed, 0 failed
+✓ input-required-result-ignore-extra-params: 2 passed, 0 failed
+✓ input-required-result-validate-input: 3 passed, 0 failed
+
+Total: 151 passed, 0 failed

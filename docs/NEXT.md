@@ -325,8 +325,10 @@ release notes to its workflow run; the framing was corrected:
   everything);
 - agent-egress-bench comes from Pipelock's publisher.
 
-The release notes carry a dated corrections line. Open: the live Claude Code hook check
-(D-062) and the local conformance counts have no stored log.
+The release notes carry a dated corrections line. The live Claude Code hook check
+(D-062) and the local conformance run now have stored logs in `docs/evidence/`
+(2026-11-29, `e8ad962`). The re-run corrected one cell: 81 checks pass through
+gatehouse on 2025-11-25, not 84 (84 is the direct count).
 
 ## Caveats
 

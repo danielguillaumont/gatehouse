@@ -73,6 +73,14 @@ commit `6ea017a`, gatehouse 0.5.0, 2026-11-29.
 - **Latency: the direct baseline was 0.07 ms at 1 KiB**, against 0.04 ms (v0.3.0) and
   0.09 ms (v0.4.0), and gatehouse's overhead moved with it: `full` +1.91 ms here, against
   +2.46 ms (v0.4.0) and +1.27 ms (v0.3.0). Compare rows within one run, not across runs.
+- **The plugin's PreToolUse hook, live** (D-062). CI has no Claude Code, so this is a
+  local run: Claude Code 2.1.332, gatehouse 0.5.0 at `e8ad962`, Windows 11, 2026-11-29,
+  `claude -p --plugin-dir claude-plugin --mcp-config .mcp.json --strict-mcp-config
+  --model haiku` against `demo/weather_server.py`. The unwrapped entry was blocked with
+  the hook's reason, the entry wrapped by `gatehouse run` succeeded, and the wrapped
+  entry with gatehouse off `PATH` was blocked by `onFailure: block`. Full output and
+  driver script:
+  [`evidence/2026-11-29-claude-code-hook-check.log`](evidence/2026-11-29-claude-code-hook-check.log).
 
 ## Re-run for v0.4.0 (M7)
 
@@ -398,8 +406,16 @@ at `40ac48a` (Actions run 46088920475), gave the same result.
 
 | Wire | Scenarios direct | Through gatehouse | Checks through gatehouse |
 |---|---|---|---|
-| 2025-11-25 | 33/33 | 33/33 | 84 passed, 2 warnings |
+| 2025-11-25 | 33/33 | 33/33 | 81 passed, 2 warnings |
 | 2026-07-28 | 40/40 | 40/40 | 151 passed |
+
+Re-run locally on 2026-11-29 at `e8ad962` (gatehouse 0.5.0, Windows 11, Python 3.12.2,
+Node 26.13.1), with the same result. Full output:
+[`evidence/2026-11-29-conformance.log`](evidence/2026-11-29-conformance.log).
+*Correction (2026-11-29):* this cell used to say 84 passed. 84 is the direct count. Through
+gatehouse, 81 pass, the two below are warnings, and `server-sse-disconnect-resume` is
+informational because the client never has to resume. CI run 46236224447 gives the same
+counts.
 
 The two warnings are in `server-sse-polling`: gatehouse doesn't pass the upstream's
 priming event and `retry` hint downstream. When the upstream closes a stream before
