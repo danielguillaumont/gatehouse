@@ -1156,3 +1156,38 @@ only tighten controls.**
 - *Alternatives.* Export from the portal after a deploy: rejected, since it's untested
   and changes on every save. Grafana or a web view: out of scope (no dashboard, §3 of
   the roadmap).
+
+**D-059 (2026-11-29) `gatehouse init` rewrites client configs only on `--write`, with a
+restorable backup outside the project.**
+- *Decision.* `gatehouse init` finds the MCP configs of Claude Code (`.mcp.json`,
+  `~/.claude.json` user and local scopes), Cursor (`.cursor/mcp.json`,
+  `~/.cursor/mcp.json`) and VS Code (`.vscode/mcp.json` with key `servers`, and the
+  Copilot harness's `~/.copilot/mcp-config.json`). The formats were checked against
+  each client's documentation on 2026-11-29. Every stdio entry becomes
+  `gatehouse run --name <key> --policy <p> -- <original command>`, keeping `env`,
+  `cwd`, `envFile` and the other fields. The transform is pure
+  (`gatehouse/clientconfig.py`) and idempotent; `--unwrap` is its inverse.
+- *Safety.*
+  - Without `--write` it only prints the plan.
+  - Backups and a manifest (with the SHA-256 of what was written) go to
+    `<state dir>/backups/<id>/`, never next to the config, where a project
+    `.mcp.json` backup would get committed.
+  - `--restore` refuses a file that changed after gatehouse wrote it; `--unwrap
+    --write` keeps such edits.
+  - Files that aren't plain JSON (VS Code allows comments) are reported and never
+    rewritten, because rewriting would drop the comments.
+  - Writes are atomic (temporary file, then replace), and keep the indent unit and
+    line endings.
+- *Remote servers* (`url` entries) are reported, not rewritten. Wrapping them needs a
+  running `gatehouse serve` and a changed URL, which is a deployment decision.
+- *Starter policy.* If the policy doesn't exist, `init` writes `default_action: allow`
+  with `pinning: tofu`. That breaks the recommended allowlist style on purpose: a
+  starter that blocks everything would make the first session unusable, and people
+  would remove gatehouse. Pinning and the content detectors are still on, so a rug pull
+  or a leaked secret is still blocked. `gatehouse learn` then proposes the allowlist.
+- *bomb-squad* (`--bomb-squad`) runs `bombsquad scan <project> --format text` if it's on
+  PATH, and is advisory only. gatehouse adds no static scanner of its own (roadmap §3).
+- *Alternatives.* Writing a separate gatehouse-only config and asking the user to point
+  the client at it: rejected, since every client reads its own file. Pinning every
+  server during `init`: rejected, because it would start every server (often `npx`
+  downloads) before the user has reviewed the plan. TOFU pins on first use instead.

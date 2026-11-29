@@ -173,6 +173,12 @@ With Claude Code:
 claude mcp add weather -- uv run gatehouse run --name weather --policy demo/policy.yaml -- uv run python demo/weather_server.py
 ```
 
+To wrap every stdio server you already have in Claude Code, Cursor and VS Code, run
+`gatehouse init` from your project. It shows the plan and changes nothing until you add
+`--write`. It backs up each file first, and `gatehouse init --restore` undoes it. If you
+have no policy yet, it writes an observe-first starter (allow everything, pin on first
+use, detectors on).
+
 Over Streamable HTTP, `gatehouse serve` is a reverse proxy in front of the server's URL.
 It needs the `http` extra (`uv sync --extra http`):
 
@@ -226,6 +232,7 @@ controls and `policy prove`.
 
 | Command | What it does |
 |---|---|
+| `gatehouse init [--write]` / `init --restore` / `init --unwrap --write` | Wrap every stdio server in the Claude Code, Cursor and VS Code configs, with a backup |
 | `gatehouse run --name N --policy P -- CMD...` | Proxy one stdio MCP server (stdout carries only MCP) |
 | `gatehouse serve --name N --policy P --upstream URL` | Proxy one Streamable HTTP MCP server |
 | `gatehouse pin --name N [--tool T] -- CMD...` | Approve the server's current tool definitions |

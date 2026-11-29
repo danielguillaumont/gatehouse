@@ -9,6 +9,7 @@
     gatehouse policy compile FILE [--out DIR] [--pins FILE]
     gatehouse policy prove FILE --invariants FILE [--pins FILE] [--cedar PATH] [--require-symcc]
     gatehouse table-schema
+    gatehouse init [--write] [--unwrap] [--restore [ID]]
 
 Only ``run`` speaks MCP on stdout; ``serve`` speaks MCP over HTTP; the other commands
 print human output.
@@ -163,8 +164,10 @@ def _parser() -> argparse.ArgumentParser:
         "--require-symcc", action="store_true", help="fail unless symcc can run (for CI)"
     )
     from gatehouse.control_cli import add_parsers
+    from gatehouse.init_cli import add_parser as add_init
 
     add_parsers(sub)
+    add_init(sub)
     return p
 
 
@@ -192,6 +195,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         _out(load.sha256)
         return 0 if load.ok else 1
+    if args.cmd == "init":
+        from gatehouse.init_cli import cmd_init
+
+        return cmd_init(args)
     if args.cmd == "policy":
         from gatehouse.policy_cli import cmd_compile, cmd_prove
 
