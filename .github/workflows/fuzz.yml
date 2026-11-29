@@ -1,0 +1,52 @@
+# Coverage-guided fuzzing of the stdio framer (fuzz/fuzz_framing.py, atheris).
+# The oracle runs on every platform as tests/test_fuzz_target.py; this job adds
+# libFuzzer's coverage feedback for a few minutes. A crash fails the job and uploads the
+# input; add it to fuzz/corpus/ (or tests/test_fuzz_target.py) with the fix.
+name: fuzz
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/gatehouse/proxy/framing.py"
+      - "fuzz/**"
+      - ".github/workflows/fuzz.yml"
+  schedule:
+    - cron: "41 3 * * 3"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "fuzzing time in seconds"
+        default: "600"
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  framing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Fuzz
+        env:
+          SECONDS_TO_RUN: ${{ inputs.seconds || '300' }}
+        run: |
+          mkdir -p crashes work
+          cp fuzz/corpus/* work/
+          uv run --with atheris==3.1.0 python fuzz/fuzz_framing.py \
+            -max_total_time="$SECONDS_TO_RUN" -artifact_prefix=crashes/ -max_len=4096 work
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: fuzz-crashes
+          path: crashes/
+          if-no-files-found: ignore

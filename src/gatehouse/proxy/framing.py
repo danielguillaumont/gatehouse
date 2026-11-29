@@ -7,6 +7,8 @@ differentials, a frame is rejected (fail closed) if it:
 - is not valid UTF-8,
 - contains duplicate object keys (parsers disagree on first-wins vs last-wins),
 - contains NaN/Infinity (not JSON),
+- contains a lone UTF-16 surrogate escape such as ``"\\ud800"`` (D-061): valid JSON
+  syntax but not valid Unicode, so peers disagree on it and it can't be re-encoded,
 - is a JSON-RPC batch (an array): inspected per element nowhere else, so never forwarded,
 - does not have the shape of a JSON-RPC 2.0 request, notification or response.
 """
@@ -14,10 +16,11 @@ differentials, a frame is rejected (fail closed) if it:
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, cast
 
 from gatehouse.protocol import JSONRPC_VERSION
 
@@ -73,6 +76,28 @@ def _no_constants(name: str) -> Any:
     raise FrameError("invalid_json", f"non-standard JSON constant {name}")
 
 
+# A \u escape in the D800-DFFF range. Literal surrogates can't occur (the bytes must be
+# valid UTF-8), and json.loads joins a valid escaped pair into one character, so only a
+# lone escape leaves a surrogate code point behind.
+_SURROGATE_ESCAPE = re.compile(rb"\\u[dD][89a-fA-F]")
+
+
+def _has_lone_surrogate(obj: Any) -> bool:
+    stack: list[Any] = [obj]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if any("\ud800" <= c <= "\udfff" for c in item):
+                return True
+        elif isinstance(item, dict):
+            for k, v in cast(dict[str, Any], item).items():
+                stack.append(k)
+                stack.append(v)
+        elif isinstance(item, list):
+            stack.extend(cast(list[Any], item))
+    return False
+
+
 def _valid_id(value: object) -> bool:
     return isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))
 
@@ -96,6 +121,11 @@ def parse_frame(line: bytes) -> Frame:
     msg: dict[str, Any] = obj  # type: ignore[assignment]
     raw_id = msg.get("id")
     usable_id = raw_id if _valid_id(raw_id) else None
+    if _SURROGATE_ESCAPE.search(raw) and _has_lone_surrogate(msg):
+        bad_id = isinstance(usable_id, str) and _has_lone_surrogate(usable_id)
+        raise FrameError(
+            "invalid_unicode", "lone UTF-16 surrogate escape", None if bad_id else usable_id
+        )
     if msg.get("jsonrpc") != JSONRPC_VERSION:
         raise FrameError("invalid_shape", "missing or wrong 'jsonrpc' version", usable_id)
 

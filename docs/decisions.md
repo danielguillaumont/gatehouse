@@ -1219,3 +1219,28 @@ restorable backup outside the project.**
 - *Alternatives.* Writing the policy in place behind `--yes`: rejected (see above).
   Learning from `tools.listed`: rejected, because listing a tool says nothing about
   whether the agent needs it.
+
+**D-061 (2026-11-29) Frames with a lone UTF-16 surrogate escape are rejected.**
+- *Finding.* The new fuzz oracle found it on its first run. JSON allows an escape such
+  as `"\ud800"` with no partner. `json.loads` turns it into a Python string holding a
+  surrogate code point, which can't be encoded as UTF-8. A `tools/call` carrying one in
+  an argument crashed `gatehouse run`: `UnicodeEncodeError` while sizing the arguments
+  (`router.py`, `ArgsBytes`) escaped the client loop and ended the process. The call was
+  not forwarded, so nothing leaked, but the proxy went down for every later call, and
+  no event recorded why. Any client could do it, and so could a server through a
+  result.
+- *Decision.* `parse_frame` rejects such frames as `invalid_unicode`, the same way as
+  invalid UTF-8 or duplicate keys. They become `protocol.invalid_frame` with a -32600
+  error answer, and the proxy keeps serving. The check is gated by a byte regex
+  (`\u[dD][89a-fA-F]`), so frames without such an escape pay one linear scan. Valid
+  escaped pairs (`\ud83d\ude00`) and escaped backslashes (`\ud800`, six characters)
+  are unaffected. If the id itself holds the surrogate, the error answer has a null id.
+- *Why reject, not repair.* Peers disagree on lone surrogates: some replace them with
+  U+FFFD, some keep them, some reject them. Repairing would give gatehouse and the server
+  different views of the same frame, which is the parser differential the framer exists
+  to prevent.
+- *Scope.* It's in v0.3.0 and in the v0.4.0 tag (which points at the evaluated commit,
+  D-056). The fix ships in v0.5.0. HTTP mode was checked with a test: its pre-parse
+  only reads metadata, and the frame goes through `parse_frame` as well.
+- *Fuzzing from now on.* `fuzz/fuzz_framing.py` (atheris 3.1.0, Linux CI job `fuzz` on
+  framer changes and weekly). Its oracle also runs on every platform in pytest.

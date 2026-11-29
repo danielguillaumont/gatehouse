@@ -121,3 +121,33 @@ async def test_line_reader_oversized_line_in_one_chunk() -> None:
     reader = LineReader(_receiver([b"y" * 50 + b"\nsmall\n"]), 10)
     assert isinstance(await reader.next(), Oversized)
     assert await reader.next() == b"small"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        rb'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"x":"a\ud800"}}',
+        rb'{"jsonrpc":"2.0","id":1,"method":"m","params":{"\uDFFF":1}}',
+        rb'{"jsonrpc":"2.0","id":1,"result":{"t":["\udbff"]}}',
+        rb'{"jsonrpc":"2.0","id":1,"method":"m","params":{"x":"\ude00\ud83d"}}',
+    ],
+)
+def test_lone_surrogate_escapes_are_rejected(line: bytes) -> None:
+    """D-061: they crashed the router (UnicodeEncodeError) before this check existed."""
+    with pytest.raises(FrameError) as err:
+        parse_frame(line)
+    assert err.value.kind == "invalid_unicode"
+    assert err.value.request_id == 1
+
+
+def test_valid_surrogate_pairs_and_escaped_backslashes_are_fine() -> None:
+    pair = parse_frame(rb'{"jsonrpc":"2.0","id":1,"method":"m","params":{"e":"\ud83d\ude00"}}')
+    assert pair.obj["params"]["e"] == "\U0001f600"
+    text = parse_frame(rb'{"jsonrpc":"2.0","id":1,"method":"m","params":{"p":"\\ud800"}}')
+    assert text.obj["params"]["p"] == r"\ud800"  # six literal characters, not a surrogate
+
+
+def test_surrogate_in_the_id_is_not_echoed() -> None:
+    with pytest.raises(FrameError) as err:
+        parse_frame(rb'{"jsonrpc":"2.0","id":"\ud800","method":"m"}')
+    assert err.value.request_id is None

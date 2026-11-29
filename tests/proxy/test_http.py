@@ -534,3 +534,17 @@ async def test_sdk_client_through_gatehouse_to_sdk_server(tmp_path: Path, mode: 
             assert "Sunny in Paris" in json.dumps(result.model_dump(mode="json"))
     calls = r.events("tool.call")
     assert calls and calls[-1]["Action"] == "allowed"
+
+
+async def test_lone_surrogate_escape_is_rejected_not_fatal(tmp_path: Path) -> None:
+    """D-061: the same frame crashed the stdio router; over HTTP it must be an error."""
+    up = Recorder()
+    body = modern_body(1, "tools/call", {"name": "a", "arguments": {"x": "SURROGATE"}})
+    data = json.dumps(body).replace("SURROGATE", "\\ud800").encode()
+    async with rig(tmp_path, up) as r:
+        resp = await r.post(data, modern_headers(body))
+        again = await r.modern(2, "tools/list")
+    assert _payload(resp)["error"]["code"] == -32600
+    assert r.events("protocol.invalid_frame")
+    assert again.status_code == 200  # still serving
+    assert all("SURROGATE" not in json.dumps(q) for q in up.requests)
