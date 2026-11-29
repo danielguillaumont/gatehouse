@@ -19,8 +19,10 @@ on:
         description: "fuzzing time in seconds"
         default: "600"
 
+# Superseded runs are cancelled except on main: a cancelled latest run turns the
+# badge red ("failing"), so every main run gets its own group (D-064).
 concurrency:
-  group: fuzz-${{ github.ref }}
+  group: fuzz-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:

@@ -23,8 +23,10 @@ on:
       - ".github/workflows/policy-prove.yml"
   workflow_dispatch:
 
+# Superseded runs are cancelled except on main: a cancelled latest run turns the
+# badge red ("failing"), so every main run gets its own group (D-064).
 concurrency:
-  group: policy-prove-${{ github.ref }}
+  group: policy-prove-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:

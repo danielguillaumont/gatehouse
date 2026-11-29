@@ -13,7 +13,7 @@ MVP, M2, the Sentinel integration and the M3 evaluation are complete.
 - ruff and pyright (strict) are clean.
 - CI jobs:
   - lint
-  - tests (ubuntu 3.11/3.13, windows 3.12)
+  - tests (ubuntu and windows × Python 3.11, 3.12, 3.13; D-064)
   - attack suite + benchmark
   - detections (Kusto emulator)
   - infra (Bicep compile)

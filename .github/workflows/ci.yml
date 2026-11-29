@@ -7,8 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Superseded runs are cancelled except on main: a cancelled latest run turns the
+# badge red ("failing"), so every main run gets its own group (D-064).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -28,15 +30,13 @@ jobs:
       - run: uv run pyright
 
   test:
-    # A reduced matrix keeps Actions minutes low on a private repo (see docs/decisions.md):
-    # oldest + newest Python on Linux, and Windows.
+    # Every supported Python on Linux and Windows (D-064; D-020's reduced matrix was for
+    # a private repo).
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, python: "3.11" }
-          - { os: ubuntu-latest, python: "3.13" }
-          - { os: windows-latest, python: "3.12" }
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5

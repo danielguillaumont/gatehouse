@@ -1308,3 +1308,23 @@ PyPI behind an explicit switch.**
 - *Alternatives.* Syft or `cyclonedx-py` for the SBOM: rejected, since both are extra
   tools, and the SBOM would describe an environment rather than the lock. A
   long-lived PyPI token: rejected in favour of trusted publishing.
+
+**D-064 (2026-11-29) Main-branch CI runs are never cancelled, and the full test matrix
+is back.**
+- *Root cause of the red badge.* ci, conformance, fuzz and policy-prove used
+  `concurrency: {group: <wf>-<ref>, cancel-in-progress: true}`, so a quick second push to
+  main cancelled the first run. The workflow badge shows the latest run, and a
+  cancelled run renders as **"failing"**. Reproduced on 2026-11-29 on a throwaway
+  branch: two dispatched ci runs, both cancelled, gave `badge.svg?branch=…` →
+  "ci - failing". Nothing was actually broken; every completed run on main was green.
+- *Decision.* On main the group includes `github.run_id`, so every run finishes. Other
+  refs still cancel superseded runs. Just setting `cancel-in-progress: false` wouldn't
+  be enough, because a newer pending run still cancels an older pending one in the
+  same group.
+- *Matrix.* D-020 cut the test matrix to three jobs because the repo was private and
+  Windows minutes counted double. The repo is now public, so minutes are free. Tests
+  run on ubuntu and windows × Python 3.11, 3.12 and 3.13, which is what CLAUDE.md
+  promises.
+- *Alternatives.* Badges for a different event (`?event=push`): rejected, since it
+  would still show cancelled runs. Removing concurrency on main entirely: rejected,
+  because the explicit group says why.
