@@ -132,7 +132,10 @@ flowchart LR
     router <--> state[("flow + control stores<br/>shared by every gatehouse")]
     emitter --> jsonl[("JSONL file")]
     emitter --> sentinel["Microsoft Sentinel<br/>GatehouseEvents_CL"]
-    sentinel --> rules["analytics rules<br/>GH001–GH006"]
+    sentinel --> rules["analytics rules<br/>GH001–GH011"]
+    rules --> playbook["playbook<br/>(Logic App)"]
+    playbook --> queue[("Storage queue")]
+    queue -. "gatehouse listen<br/>(outbound poll)" .-> state
 ```
 
 One gatehouse process per server. They share an `AgentSessionId` and two local SQLite
@@ -234,6 +237,7 @@ controls and `policy prove`.
 | `gatehouse review [show\|release\|discard ID]` | Review results gatehouse withheld; a released one is delivered on the agent's next identical call |
 | `gatehouse grant add S T --when C --for 30m` / `grant list` / `grant revoke ID` | Scoped approval, e.g. `send_email` to `@mycorp.com` for 30 minutes |
 | `gatehouse unlock [--session ID]` | Unlock a session the circuit breaker locked |
+| `gatehouse listen [--once]` | Apply kill, lock and revoke signals from the Sentinel control queue (D-055) |
 | `gatehouse table-schema` | Print the `GatehouseEvents_CL` column schema |
 
 ## Detections
@@ -246,13 +250,26 @@ controls and `policy prove`.
 | GH004 | Policy tampering or load failure, self-protection hit, telemetry loss |
 | GH005 | Burst of blocked calls in one agent session |
 | GH006 | Injection in a tool result, then egress through a different server |
+| GH007 | Rule-of-Two trifecta completed without approval |
+| GH008 | Private data copied into an egress call (provenance) |
+| GH009 | A response control engaged: kill switch, circuit breaker, remote signal |
+| GH010 | A classifier saw an injection, or failed closed |
+| GH011 | Burst of refused bearer tokens in HTTP mode |
 
 The rules live in `detections/rules/` in the Azure-Sentinel repository format, with
-hunting queries in `detections/hunting/`. CI runs every rule against sample data
-generated from real gatehouse sessions, in the Kusto emulator, and compares the results
-with `detections/expected.yaml`. Bicep for the table, ingestion endpoint, data
-collection rule and rules is in `infra/`. It's built and compiled in CI, but hasn't been
-deployed; see [`docs/sentinel-setup.md`](docs/sentinel-setup.md).
+hunting queries in `detections/hunting/` (first-seen tool per agent, call-volume
+anomalies, rare egress domains, Rule-of-Two completions by principal) and a workbook in
+`detections/workbook/`. CI runs every rule, hunting query and workbook panel against
+sample data generated from real gatehouse sessions, in the Kusto emulator, and compares
+the results with `detections/expected.yaml`.
+
+`infra/` has the Bicep for the table, ingestion endpoint, data collection rule, rules
+and workbook, and optionally the response loop: a High incident runs a playbook that
+puts a kill signal on a Storage queue, and an alert locks the agent session it names.
+`gatehouse listen` polls the queue outbound, so no machine opens a port, and a signal
+can only tighten controls, never loosen them. All of it is built and compiled in CI but
+hasn't been deployed yet; [`docs/sentinel-setup.md`](docs/sentinel-setup.md) is the
+deploy checklist, with costs.
 
 ## Docs
 

@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated **2026-11-28** (v0.3.0 released; M7 local parts in progress).
+Last updated **2026-11-29** (M7 local parts done, v0.4.0 evaluation pending; M8 next).
 
 ## Status
 
@@ -166,7 +166,7 @@ Not possible without the owner:
   and no Prompt Guard numbers are claimed.
 - **Prompt Shields** needs an Azure Content Safety resource.
 
-### M7 (local parts) → v0.4.0 (in progress)
+### M7 (local parts) → v0.4.0 (done locally; release pending its evaluation run)
 
 Done:
 - **OIDC/Entra bearer tokens in `gatehouse serve`** (`bacced0`; ADR-0008, D-054): JWKS
@@ -174,14 +174,31 @@ Done:
   `auth.denied`, the principal in Cedar and `tool.call`. Tested against a local issuer
   (`attacks/oidc_issuer.py`), both in-process and over real TCP.
 - **Control signals** (`c6e56ab`; D-055): `gatehouse listen` polls an Azure Storage
-  queue and can only kill, lock or revoke. The playbook message templates are in
-  `infra/playbook/`. Tested end to end against a fake queue.
+  queue and can only kill, lock or revoke. Tested end to end against a fake queue.
+- **Control loop in Bicep** (`9391d5c`, `infra/control.bicep`, `deployControlLoop`):
+  the queue (shared key off), kill and lock playbooks with managed identities, two
+  automation rules, and RBAC.
+- **Egress destination domains** on `tool.call` (`014314a`; D-057).
+- **Rules GH007–GH011 and four hunting queries** (`083967b`), tested in Kusto.
+- **Workbook** (`1e54558`; D-058): ten panels from YAML, all run in Kusto in CI (run
+  46229182454), deployed by `main.bicep` behind `deployWorkbook`.
+- **`docs/sentinel-setup.md`** (`59f9d1e`) is now the deploy checklist for the trial
+  window: ingestion, rules, workbook, control loop, Entra, Prompt Shields, the
+  acceptance run, costs (Azure Retail Prices API, eastus, 2026-11-29) and teardown.
+- Explainer: `../gatehouse-private/explainers/m7-detect-and-respond.md`.
 
-Remaining:
-- the playbook and automation rule in Bicep, plus the queue and its RBAC;
-- KQL rules for the v2 event types, with sample stories; the hunting pack; the workbook;
-- `docs/sentinel-setup.md` as a deploy checklist; Prompt Shields costs;
-- the explainer; v0.4.0.
+Needs the owner's Azure trial window (the M7 acceptance):
+- deploy, the recorded run (attack → block → incident → playbook → lock), screenshots,
+  real costs, teardown. Follow `docs/sentinel-setup.md` top to bottom.
+- Prompt Shields numbers (an F0 Content Safety resource is enough).
+
+Follow-ups:
+- **NRT rules for the kill path.** The rules run every 15 minutes, so the acceptance
+  run's worst case is about 15 minutes plus ingestion, not the roadmap's 5. An NRT
+  variant of GH001/GH003/GH007/GH008 would cut that to about a minute plus ingestion.
+  NRT rules can't look back an hour, so GH007's window needs rethinking first.
+- The playbooks' Sentinel triggers and custom-detail parsing are untested until the
+  first real deploy.
 
 ## v0.1 milestone summary
 
