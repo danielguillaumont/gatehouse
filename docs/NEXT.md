@@ -1,6 +1,7 @@
 # Status and next steps
 
-Last updated **2026-11-29** (v0.4.0 released; M8 done, v0.5.0 evaluation running).
+Last updated **2026-11-29** (v0.5.0 released: M8 done. The roadmap's local work is
+finished; what's left needs the owner, see below).
 
 ## Status
 
@@ -207,7 +208,7 @@ Follow-ups:
 - The playbooks' Sentinel triggers and custom-detail parsing are untested until the
   first real deploy.
 
-### M8 → v0.5.0 (in progress)
+### M8 → v0.5.0 (released)
 
 Done:
 - **`gatehouse init`** (`c936e15`; D-059): wraps every stdio server in the Claude Code,
@@ -241,14 +242,24 @@ Done:
     → the session is locked.
   - Tapes for all three scenes, rendered by `demo-gif`, plus a video script
     (`demo/VIDEO.md`).
-- **Version 0.5.0** (`6ea017a`): evaluation run
-  [46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190)
-  is in progress. The tag goes on `6ea017a` once it's written up.
+- **Released as [v0.5.0](https://github.com/danielguillaumont/gatehouse/releases/tag/v0.5.0)**,
+  tagged at the evaluated commit `6ea017a`. Run
+  [46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190):
+  the deterministic security results are identical to v0.3.0 and v0.4.0
+  (`docs/evaluation.md#re-run-for-v050-m8`).
+- **Release assets:**
+  - the wheel, sdist and CycloneDX SBOM are attached with provenance and SBOM
+    attestations, verified with `gh attestation verify`;
+  - they were attested by a dispatched `release.yml` run, because the tag's own copy of
+    the workflow had no GHCR switch yet (D-063);
+  - no image has been pushed and nothing is on PyPI.
 
 Needs the owner:
-- the PyPI trusted publisher, the `pypi` environment and `PYPI_PUBLISH=true`, and
-  checking the name `gatehouse` is free on PyPI (`docs/releasing.md`);
-- making the GHCR package public after the first release;
+- PyPI: the trusted publisher, the `pypi` environment and `PYPI_PUBLISH=true`, and
+  checking the name `gatehouse` is free on PyPI (`docs/releasing.md`). Then
+  `gh workflow run release.yml -f tag=v0.5.0` publishes v0.5.0 there;
+- GHCR: set `GHCR_PUBLISH=true` if you want the image (same command), then choose the
+  package's visibility;
 - recording the video from `demo/VIDEO.md`, if wanted.
 
 ## v0.1 milestone summary
@@ -293,7 +304,10 @@ Needs the owner:
 2. Inspection of `resources/*` and `prompts/*` content (sampling and elicitation are
    inspected since M4).
 3. Deploy the Sentinel resources to a test workspace and measure end-to-end ingestion
-   latency (`docs/sentinel-setup.md`).
+   latency (`docs/sentinel-setup.md`). This is the M7 acceptance, in the owner's Azure
+   trial window.
+4. NRT versions of GH001, GH007 and GH009, for a block-to-lock time under 5 minutes.
+   The scheduled rules run every 15 minutes.
 
 ## Caveats
 
