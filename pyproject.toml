@@ -36,6 +36,10 @@ sentinel = [
     "azure-identity>=1.17,<2",
     "azure-monitor-ingestion>=1.0.4,<2",
 ]
+# `gatehouse tail`: the live terminal view (M8). `tail --plain` needs nothing extra.
+tui = [
+    "textual>=8.2,<9",
+]
 
 [project.scripts]
 gatehouse = "gatehouse.cli:main"

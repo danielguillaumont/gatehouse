@@ -10,6 +10,7 @@
     gatehouse policy prove FILE --invariants FILE [--pins FILE] [--cedar PATH] [--require-symcc]
     gatehouse table-schema
     gatehouse init [--write] [--unwrap] [--restore [ID]]
+    gatehouse tail [--plain] [--notable] [--from-start]
     gatehouse report [--events-dir DIR] [--session ID] [--since 24h] [--out FILE]
 
 Only ``run`` speaks MCP on stdout; ``serve`` speaks MCP over HTTP; the other commands
@@ -167,10 +168,12 @@ def _parser() -> argparse.ArgumentParser:
     from gatehouse.control_cli import add_parsers
     from gatehouse.init_cli import add_parser as add_init
     from gatehouse.report import add_parser as add_report
+    from gatehouse.tail import add_parser as add_tail
 
     add_parsers(sub)
     add_init(sub)
     add_report(sub)
+    add_tail(sub)
     return p
 
 
@@ -198,6 +201,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         _out(load.sha256)
         return 0 if load.ok else 1
+    if args.cmd == "tail":
+        from gatehouse.tail import cmd_tail
+
+        return cmd_tail(args)
     if args.cmd == "report":
         from gatehouse.report import cmd_report
 

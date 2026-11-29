@@ -144,7 +144,7 @@ def filter_events(
     return out
 
 
-def _notable(e: dict[str, Any]) -> bool:
+def is_notable(e: dict[str, Any]) -> bool:
     return e.get("EventType") in _NOTABLE_TYPES or e.get("Action") in _NOTABLE_ACTIONS
 
 
@@ -159,7 +159,7 @@ class SessionSummary:
 
     @property
     def notable(self) -> list[dict[str, Any]]:
-        return [e for e in self.events if _notable(e)]
+        return [e for e in self.events if is_notable(e)]
 
     @property
     def max_severity(self) -> int:
@@ -258,7 +258,7 @@ def _row(e: dict[str, Any]) -> str:
             + _e(json.dumps(extra, indent=1, ensure_ascii=False, default=str)[:4000])
             + "</pre></details>"
         )
-    cls = ' class="n"' if _notable(e) else ""
+    cls = ' class="n"' if is_notable(e) else ""
     return (
         f"<tr{cls}><td class='mono' title='{_e(t)}'>{_e(clock)}</td>"
         f"<td>{_e(e.get('ServerName'))}</td><td class='mono'>{_e(e.get('EventType'))}</td>"
@@ -273,7 +273,7 @@ def _session_html(s: SessionSummary, open_: bool) -> str:
     blocked = s.count("tool.call", {"blocked", "denied"})
     detections = s.count("detection")
     first, last = _time(s.events[0]), _time(s.events[-1])
-    timeline = [e for e in s.events if e.get("EventType") in _TIMELINE_TYPES or _notable(e)]
+    timeline = [e for e in s.events if e.get("EventType") in _TIMELINE_TYPES or is_notable(e)]
     rows = "".join(_row(e) for e in timeline[:2000])
     if len(timeline) > 2000:
         rows += f"<tr><td colspan=7 class='muted'>{len(timeline) - 2000} more not shown</td></tr>"

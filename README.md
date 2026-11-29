@@ -245,6 +245,7 @@ controls and `policy prove`.
 | `gatehouse grant add S T --when C --for 30m` / `grant list` / `grant revoke ID` | Scoped approval, e.g. `send_email` to `@mycorp.com` for 30 minutes |
 | `gatehouse unlock [--session ID]` | Unlock a session the circuit breaker locked |
 | `gatehouse listen [--once]` | Apply kill, lock and revoke signals from the Sentinel control queue (D-055) |
+| `gatehouse tail [--notable] [--plain]` | Live view of every gatehouse on the machine (Textual, `gatehouse[tui]`; `--plain` needs nothing) |
 | `gatehouse report [--since 24h] [--session ID]` | Offline single-file HTML incident replay from the event log (no script, loads nothing) |
 | `gatehouse table-schema` | Print the `GatehouseEvents_CL` column schema |
 
