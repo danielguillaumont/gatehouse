@@ -1191,3 +1191,31 @@ restorable backup outside the project.**
   the client at it: rejected, since every client reads its own file. Pinning every
   server during `init`: rejected, because it would start every server (often `npx`
   downloads) before the user has reviewed the plan. TOFU pins on first use instead.
+
+**D-060 (2026-11-29) `gatehouse learn` proposes; a human adopts.**
+- *Decision.* `gatehouse learn --policy P` reads the event log (default: the last 30
+  days) and writes `P.proposed.yaml` plus a diff. It never changes `P` and has no
+  "apply" flag. The proposal is `default_action: block` with one exact rule per tool
+  that was called and allowed. Used exec and egress tools (by `ToolRisk`) are proposed
+  as `require_approval` unless `--allow-risky` is given. Every other key of the current
+  policy, and every existing tool rule, is kept as written, so a learned `allow` never
+  replaces a stricter rule.
+- *Why it never enables itself.* The log is shaped by the agent, and the agent can be
+  steered by an injection. A self-applying learner would let an attacker widen the
+  policy by making the agent use a tool during the learning window. A human reading
+  the diff is the control. The comments list what was left out (listed but never
+  called, only ever blocked), so the reviewer sees the whole surface.
+- *Evidence threshold.* It refuses with fewer than `--min-sessions` agent sessions
+  (default 5), so a single session doesn't become the policy.
+- *Names.* Each rule matches its tool name exactly: glob characters are escaped as
+  `[*]`, `[?]` and `[[]`, since `fnmatch` has no escape character. Tools whose names
+  normalize to the same string get only one rule, and the rest are reported.
+- *Argument conditions aren't learned.* Events carry argument names and, for egress,
+  the registrable destination domains (D-057), but never which argument held which
+  value. So `learn` writes the seen domains and a suggested `when:` as a comment, and
+  doesn't guess the condition.
+- *Checked.* The proposal goes through the real policy loader (including the Cedar
+  compile) before it's written. If it doesn't load, that's a bug and the command fails.
+- *Alternatives.* Writing the policy in place behind `--yes`: rejected (see above).
+  Learning from `tools.listed`: rejected, because listing a tool says nothing about
+  whether the agent needs it.

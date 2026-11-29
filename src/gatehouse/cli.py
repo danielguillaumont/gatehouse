@@ -10,6 +10,7 @@
     gatehouse policy prove FILE --invariants FILE [--pins FILE] [--cedar PATH] [--require-symcc]
     gatehouse table-schema
     gatehouse init [--write] [--unwrap] [--restore [ID]]
+    gatehouse learn --policy P [--since 30d] [--min-sessions 5] [--out FILE]
     gatehouse tail [--plain] [--notable] [--from-start]
     gatehouse report [--events-dir DIR] [--session ID] [--since 24h] [--out FILE]
 
@@ -167,10 +168,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     from gatehouse.control_cli import add_parsers
     from gatehouse.init_cli import add_parser as add_init
+    from gatehouse.learn import add_parser as add_learn
     from gatehouse.report import add_parser as add_report
     from gatehouse.tail import add_parser as add_tail
 
     add_parsers(sub)
+    add_learn(sub)
     add_init(sub)
     add_report(sub)
     add_tail(sub)
@@ -201,6 +204,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         _out(load.sha256)
         return 0 if load.ok else 1
+    if args.cmd == "learn":
+        from gatehouse.learn import cmd_learn
+
+        return cmd_learn(args)
     if args.cmd == "tail":
         from gatehouse.tail import cmd_tail
 
