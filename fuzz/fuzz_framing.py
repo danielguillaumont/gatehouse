@@ -19,25 +19,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import anyio
 
-from gatehouse.proxy.framing import (
-    BatchFrame,
-    FrameError,
-    LineReader,
-    Oversized,
-    encode,
-    parse_frame,
-)
+import gatehouse.proxy.framing
+
+# check() goes through this module object. main() replaces it with an instrumented
+# reload, whose FrameError is a different class from the one imported first.
+framing: Any = gatehouse.proxy.framing
 
 LIMIT = 64
 
 
 def check(data: bytes) -> None:
     try:
-        frame = parse_frame(data)
-    except (FrameError, BatchFrame):
+        frame = framing.parse_frame(data)
+    except (framing.FrameError, framing.BatchFrame):
         pass
     else:
-        again = parse_frame(encode(frame.obj))
+        again = framing.parse_frame(framing.encode(frame.obj))
         assert again.obj == frame.obj and again.kind == frame.kind and again.id == frame.id
 
     if not data:
@@ -51,12 +48,12 @@ def check(data: bytes) -> None:
         async def receive() -> bytes:
             return next(it, b"")
 
-        reader = LineReader(receive, max_bytes=LIMIT)
+        reader = framing.LineReader(receive, max_bytes=LIMIT)
         for _ in range(len(data) + 2):
             item = await reader.next()
             if item is None:
                 return
-            if isinstance(item, Oversized):
+            if isinstance(item, framing.Oversized):
                 assert item.size > LIMIT
             else:
                 assert len(item) <= LIMIT and b"\n" not in item and item.strip()
@@ -65,10 +62,15 @@ def check(data: bytes) -> None:
     anyio.run(drain)
 
 
-def main() -> None:
-    atheris: Any = importlib.import_module("atheris")
+def instrumented(atheris: Any) -> Any:
     with atheris.instrument_imports():
-        importlib.reload(importlib.import_module("gatehouse.proxy.framing"))
+        return importlib.reload(gatehouse.proxy.framing)
+
+
+def main() -> None:
+    global framing
+    atheris: Any = importlib.import_module("atheris")
+    framing = instrumented(atheris)
     atheris.Setup(sys.argv, check)
     atheris.Fuzz()
 
