@@ -11,7 +11,8 @@ MVP, M2, the Sentinel integration and the M3 evaluation are complete.
   *policy name matching*, which the M2 confusable-name detector covers. There's 1 skip:
   the Kusto test, which runs only when `GATEHOUSE_KUSTO_URL` is set.
 - ruff and pyright (strict) are clean.
-- CI jobs:
+- CI jobs (all green on `main`; a superseded main run is no longer cancelled, which
+  had turned the badge red, D-064):
   - lint
   - tests (ubuntu and windows × Python 3.11, 3.12, 3.13; D-064)
   - attack suite + benchmark
@@ -20,6 +21,8 @@ MVP, M2, the Sentinel integration and the M3 evaluation are complete.
   - gitleaks (full history)
   - quickstart (the README quick start from a fresh clone: bash on ubuntu, Windows
     PowerShell 5.1 on windows; D-066)
+  - links (lychee over every Markdown file: relative links, anchors and external
+    URLs; on doc changes and weekly)
   - conformance (official MCP suite, direct vs through `gatehouse serve`; on proxy
     changes and weekly)
 
@@ -203,10 +206,11 @@ Needs the owner's Azure trial window (the M7 acceptance):
 - Prompt Shields numbers (an F0 Content Safety resource is enough).
 
 Follow-ups:
-- **NRT rules for the kill path.** The rules run every 15 minutes, so the acceptance
-  run's worst case is about 15 minutes plus ingestion, not the roadmap's 5. An NRT
-  variant of GH001/GH003/GH007/GH008 would cut that to about a minute plus ingestion.
-  NRT rules can't look back an hour, so GH007's window needs rethinking first.
+- ~~NRT rules for the kill path~~ (done, D-065). GH001, GH007 and GH008 are also
+  generated as NRT rules, deployed instead of their scheduled versions
+  (`nearRealTimeRules`, default on), and replayed one minute at a time in the Kusto job.
+  GH003 is a candidate fourth. GH006 can't be NRT: it joins over 10 minutes. The
+  block-to-lock time is an expectation until the first deploy measures it.
 - The playbooks' Sentinel triggers and custom-detail parsing are untested until the
   first real deploy.
 
@@ -243,7 +247,8 @@ Done:
   - Scene 3: monitor mode → GH007 → the lock playbook's message → `gatehouse listen`
     → the session is locked.
   - Tapes for all three scenes, rendered by `demo-gif`, plus a video script
-    (`demo/VIDEO.md`).
+    (`demo/VIDEO.md`). Each GIF opens on the finished run, with the block on the first
+    frame, then replays it step by step.
 - **Released as [v0.5.0](https://github.com/danielguillaumont/gatehouse/releases/tag/v0.5.0)**,
   tagged at the evaluated commit `6ea017a`. Run
   [46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190):
@@ -308,8 +313,8 @@ Needs the owner:
 3. Deploy the Sentinel resources to a test workspace and measure end-to-end ingestion
    latency (`docs/sentinel-setup.md`). This is the M7 acceptance, in the owner's Azure
    trial window.
-4. NRT versions of GH001, GH007 and GH009, for a block-to-lock time under 5 minutes.
-   The scheduled rules run every 15 minutes.
+4. ~~NRT versions of the response-path rules~~ (GH001, GH007, GH008; D-065). Measuring
+   block-to-lock with them is part of item 3.
 
 ## Caveats
 
