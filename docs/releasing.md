@@ -1,0 +1,47 @@
+# Releasing
+
+A release is a tag at the commit the evaluation workflow measured (D-056), plus a
+GitHub release. Publishing the release runs `.github/workflows/release.yml` (D-063):
+
+| Job | What it publishes |
+|---|---|
+| `dist` | sdist, wheel and a CycloneDX 1.5 SBOM (`gatehouse-<version>.cdx.json`, from `uv.lock`) as release assets, with build-provenance and SBOM attestations |
+| `image` | `ghcr.io/danielguillaumont/gatehouse:<version>` (and `<major>.<minor>`), with BuildKit provenance and SBOM plus a GitHub attestation |
+| `pypi` | the sdist and wheel on PyPI through trusted publishing, but only if the repository variable `PYPI_PUBLISH` is `true` |
+
+A push that changes the packaging (`Dockerfile`, `pyproject.toml`, the workflow) and a
+manual run both build and smoke-test everything, but publish nothing.
+
+## Steps
+
+1. Bump `version` in `pyproject.toml` and `src/gatehouse/__init__.py`, then `uv lock`.
+   Commit.
+2. Run the evaluation workflow on that commit and write up the numbers
+   (`docs/evaluation.md`, README).
+3. Tag the evaluated commit: `git tag -a vX.Y.Z <sha> -m "gatehouse X.Y.Z"` and
+   `git push origin vX.Y.Z`.
+4. `gh release create vX.Y.Z --verify-tag --notes-file notes.md`. The `dist` job
+   refuses to publish if the tag and the package version differ.
+
+## One-time setup (owner)
+
+- **PyPI.** On pypi.org, add a pending trusted publisher for project `gatehouse`:
+  owner `danielguillaumont`, repository `gatehouse`, workflow `release.yml`,
+  environment `pypi`. In the repository settings, create the environment `pypi`
+  (requiring a reviewer is a good idea), then set the repository variable
+  `PYPI_PUBLISH` to `true`. Until then, the `pypi` job is skipped, and installing
+  works from git: `uv tool install git+https://github.com/danielguillaumont/gatehouse`.
+  The name `gatehouse` on PyPI must be free or yours; check before the first release.
+- **GHCR visibility.** A package pushed from a workflow starts out private. To make it
+  public, go to Packages → gatehouse → Package settings → Change visibility.
+
+## Verifying a release
+
+```sh
+gh release download vX.Y.Z -R danielguillaumont/gatehouse -p '*.whl'
+gh attestation verify gatehouse-X.Y.Z-py3-none-any.whl -R danielguillaumont/gatehouse
+gh attestation verify oci://ghcr.io/danielguillaumont/gatehouse:X.Y.Z -R danielguillaumont/gatehouse
+```
+
+The SBOM lists the locked runtime dependencies for every extra. The container image
+installs only the `http` and `sentinel` extras, with hashes from the same lock.

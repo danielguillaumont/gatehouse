@@ -1280,3 +1280,26 @@ unwrapped servers, failing closed.**
   - the same entry wrapped by `gatehouse run` → the call succeeded;
   - wrapped, but gatehouse not on PATH → blocked ("Executable not found … blocking
     because onFailure is block").
+
+**D-063 (2026-11-29) Release artifacts: attested dist and image, SBOM from the lock,
+PyPI behind an explicit switch.**
+- *Decision.* `release.yml` runs on a published GitHub release. It builds the sdist
+  and wheel with `uv build`, an SBOM with `uv export --format cyclonedx1.5` (no extra
+  tool, and it describes exactly what the lock resolves), and the container image. It
+  attests them (`actions/attest-build-provenance`, `actions/attest-sbom`, BuildKit
+  provenance `mode=max`) and uploads them to the release and GHCR. PyPI uses trusted
+  publishing (OIDC, no stored token) and runs only when the repository variable
+  `PYPI_PUBLISH` is `true`.
+- *Why a switch for PyPI.* The first upload claims the project name and can't be taken
+  back. It's the owner's decision and needs the owner's PyPI account. Until then, the
+  job is skipped rather than failing.
+- *Image.* `python:3.12-slim` and `uv` 0.13.7 are pinned by digest. Dependencies are
+  installed from the lock with `--require-hashes`, and the image runs as uid 10001. It
+  carries the `http` and `sentinel` extras, for `serve` and `listen`. stdio wrapping
+  runs beside the client, so it isn't the image's job.
+- *Checked before publishing.* Every push that touches packaging builds the wheel,
+  installs it into a clean venv and runs it, and builds and runs the image as non-root,
+  without pushing.
+- *Alternatives.* Syft or `cyclonedx-py` for the SBOM: rejected, since both are extra
+  tools, and the SBOM would describe an environment rather than the lock. A
+  long-lived PyPI token: rejected in favour of trusted publishing.

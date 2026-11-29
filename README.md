@@ -293,6 +293,7 @@ deploy checklist, with costs.
 |---|---|
 | [Architecture](docs/architecture.md) · [Threat model](docs/threat-model.md) · [ADR-0001: fail closed](docs/adr/0001-fail-closed.md) | how it works and why |
 | [Policy](docs/policy.md) · [Event schema](docs/event-schema.md) · [Sentinel setup](docs/sentinel-setup.md) | using it |
+| [Releasing](docs/releasing.md) · [Claude Code plugin](claude-plugin/README.md) | releases, attestations, the plugin |
 | [Evaluation](docs/evaluation.md) · [Known bypasses](docs/known-bypasses.md) · [Prior art](docs/prior-art.md) | how well it works, and what else exists |
 | [Decisions](docs/decisions.md) · [Security policy](SECURITY.md) | the record |
 
