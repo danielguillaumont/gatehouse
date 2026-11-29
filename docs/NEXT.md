@@ -316,6 +316,18 @@ Needs the owner:
 4. ~~NRT versions of the response-path rules~~ (GH001, GH007, GH008; D-065). Measuring
    block-to-lock with them is part of item 3.
 
+## Claims audit (2026-11-29, D-067)
+
+An independent audit matched every number in README.md, `docs/evaluation.md` and the
+release notes to its workflow run; the framing was corrected:
+- `full` is the evaluated configuration, not the default: `flow.mode` defaults to `off`;
+- the 0/8 chain result assumes the user declines the prompt (6/8 if they approve
+  everything);
+- agent-egress-bench comes from Pipelock's publisher.
+
+The release notes carry a dated corrections line. Open: the live Claude Code hook check
+(D-062) and the local conformance counts have no stored log.
+
 ## Caveats
 
 - In YAML, `pinning: off` must be quoted (`"off"`). Unquoted, it parses as `false` and the
