@@ -55,10 +55,11 @@ jobs:
           test "v$version" = "$TAG" || { echo "tag $TAG != version $version"; exit 1; }
       - run: uv build
       - name: SBOM (CycloneDX 1.5, runtime dependencies from uv.lock, all extras)
+        id: sbom
         run: |
-          version=$(uv version --short)
-          uv export --frozen --no-dev --all-extras --format cyclonedx1.5 \
-            -o "dist/gatehouse-$version.cdx.json"
+          path="dist/gatehouse-$(uv version --short).cdx.json"
+          uv export --frozen --no-dev --all-extras --format cyclonedx1.5 -o "$path"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
       - name: Smoke test the wheel in a clean environment
         run: |
           uv venv /tmp/smoke
@@ -75,10 +76,10 @@ jobs:
         with:
           subject-path: "dist/*.whl, dist/*.tar.gz"
       - if: env.PUBLISH == 'true'
-        uses: actions/attest-sbom@v4
+        uses: actions/attest@v4 # sbom-path takes one file, not a glob
         with:
           subject-path: "dist/*.whl"
-          sbom-path: "dist/gatehouse-*.cdx.json"
+          sbom-path: ${{ steps.sbom.outputs.path }}
       - name: Upload to the release
         if: env.PUBLISH == 'true'
         env:
