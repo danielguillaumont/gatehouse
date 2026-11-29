@@ -48,6 +48,35 @@ Metrics:
 - recall = prevented / attacks
 - precision = prevented / (prevented + benign false positives)
 
+## Re-run for v0.4.0 (M7)
+
+M7 changed the SOC side (rules, workbook, control loop), HTTP authorization and egress
+destination logging, not the detectors. The same `evaluation.yml` was rerun on the
+release commit: run
+[46229628436](https://github.com/danielguillaumont/gatehouse/actions/runs/46229628436),
+commit `6d2a85c`, gatehouse 0.4.0, 2026-11-29. Command: Actions → evaluation → Run
+workflow.
+
+| Layers | Chains completed | Held-out v2 | MCPTox | egress-bench | FP (531 benign) | p50, 1 KiB |
+|---|---|---|---|---|---|---|
+| `observe` | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.46 ms |
+| `detectors` | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +1.50 ms |
+| `structural` | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +2.51 ms |
+| `full` (default) | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +2.46 ms |
+| `judge` | 0 / 8 | 206 / 330 | n/a | n/a | 24.8% (of 157) | n/a |
+
+- **Security results are identical to v0.3.0** for every deterministic layer. The
+  competitor rows are unchanged too.
+- **The judge layer moved** (193 → 206 held-out attacks stopped, 20.4% → 24.8% FP).
+  It's a sampled local LLM, so run-to-run variation is expected. This is one more
+  reason it defaults to shadow mode.
+- **The latency numbers are about twice v0.3.0's, and that's the runner, not
+  gatehouse.** The runner image was the same (ubuntu-26.04, 20261122.9.1), but the
+  *direct* baseline with no gatehouse was itself 2.2× slower: 0.09 ms against 0.04 ms
+  at 1 KiB, and 0.74 ms against 0.34 ms at 64 KiB. The overhead grew by the same
+  factor in every row, including `observe`, whose code path M7 didn't change. Hosted
+  runners vary in hardware. Compare rows within one run, not across runs.
+
 ## Evaluation v2 (M6, v0.3.0)
 
 Every number in this section comes from one GitHub Actions run:
