@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated **2026-11-29** (v0.4.0 released; M8 in progress).
+Last updated **2026-11-29** (v0.4.0 released; M8 done, v0.5.0 evaluation running).
 
 ## Status
 
@@ -230,12 +230,26 @@ Done:
   crashed `gatehouse run`. It's now rejected as `protocol.invalid_frame`. The bug is in
   v0.3.0 and v0.4.0, and the fix ships in v0.5.0.
 
-Remaining:
-- supply chain: container image, SBOM, artifact attestations, a PyPI release workflow
-  (publishing needs the owner's PyPI trusted-publisher setup);
-- Demo v2: three scenes (rug pull, undetected injection stopped by the Rule of Two, SOC
-  auto-response) and a video script;
-- the M8 explainer; the v0.5.0 evaluation run and release.
+- **Supply chain** (`a09c4aa`; D-063): `release.yml` attests the dist and the image,
+  exports the SBOM from `uv.lock`, and pushes a digest-pinned, non-root image to GHCR.
+  PyPI uses trusted publishing and runs only when `PYPI_PUBLISH=true`. The dry run on
+  the packaging push passed (wheel smoke test, image as uid 10001).
+- **Demo v2** (`e89564f`): `demo/scenes.py`.
+  - Scene 2: a polite injection plus a paraphrased memo. 0 detections, and the Rule of
+    Two blocks the email.
+  - Scene 3: monitor mode → GH007 → the lock playbook's message → `gatehouse listen`
+    → the session is locked.
+  - Tapes for all three scenes, rendered by `demo-gif`, plus a video script
+    (`demo/VIDEO.md`).
+- **Version 0.5.0** (`6ea017a`): evaluation run
+  [46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190)
+  is in progress. The tag goes on `6ea017a` once it's written up.
+
+Needs the owner:
+- the PyPI trusted publisher, the `pypi` environment and `PYPI_PUBLISH=true`, and
+  checking the name `gatehouse` is free on PyPI (`docs/releasing.md`);
+- making the GHCR package public after the first release;
+- recording the video from `demo/VIDEO.md`, if wanted.
 
 ## v0.1 milestone summary
 
