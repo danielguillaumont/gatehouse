@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated **2026-11-29** (M7 local parts done, v0.4.0 evaluation pending; M8 next).
+Last updated **2026-11-29** (v0.4.0 released; M8 in progress).
 
 ## Status
 
@@ -166,7 +166,7 @@ Not possible without the owner:
   and no Prompt Guard numbers are claimed.
 - **Prompt Shields** needs an Azure Content Safety resource.
 
-### M7 (local parts) → v0.4.0 (done locally; release pending its evaluation run)
+### M7 (local parts) → v0.4.0 (released)
 
 Done:
 - **OIDC/Entra bearer tokens in `gatehouse serve`** (`bacced0`; ADR-0008, D-054): JWKS
@@ -187,6 +187,13 @@ Done:
   acceptance run, costs (Azure Retail Prices API, eastus, 2026-11-29) and teardown.
 - Explainer: `../gatehouse-private/explainers/m7-detect-and-respond.md`.
 
+**Released as [v0.4.0](https://github.com/danielguillaumont/gatehouse/releases/tag/v0.4.0)**,
+tagged at the evaluated commit `6d2a85c`. Run
+[46229628436](https://github.com/danielguillaumont/gatehouse/actions/runs/46229628436):
+the security results are identical to v0.3.0, and the latency numbers are about twice
+as high because the runner was slower (its direct baseline was 2.2× slower too;
+`docs/evaluation.md#re-run-for-v040-m7`).
+
 Needs the owner's Azure trial window (the M7 acceptance):
 - deploy, the recorded run (attack → block → incident → playbook → lock), screenshots,
   real costs, teardown. Follow `docs/sentinel-setup.md` top to bottom.
@@ -199,6 +206,36 @@ Follow-ups:
   NRT rules can't look back an hour, so GH007's window needs rethinking first.
 - The playbooks' Sentinel triggers and custom-detail parsing are untested until the
   first real deploy.
+
+### M8 → v0.5.0 (in progress)
+
+Done:
+- **`gatehouse init`** (`c936e15`; D-059): wraps every stdio server in the Claude Code,
+  Cursor and VS Code configs. It's a dry run until `--write`; backups go to the state
+  dir; there's `--restore` and `--unwrap`; JSONC files are left alone; there's an
+  observe-first starter policy and an optional bomb-squad scan.
+- **`gatehouse report`** (`f22d00b`): an offline single-file HTML incident replay. It has
+  no JavaScript and a CSP of `default-src 'none'`.
+- **`gatehouse tail`** (`4d1bd0e`): a live view (Textual 8.2 in the `tui` extra, or
+  `--plain`).
+- **`gatehouse learn`** (`b5a9729`; D-060): proposes a least-privilege policy as a diff
+  and never applies it.
+- **Claude Code plugin** (`09ca90b`; D-062): a PreToolUse failsafe for unwrapped servers
+  that fails closed (exit 2, `onFailure: block`), plus `/gatehouse:init`, `:status` and
+  `:review`. Verified live in Claude Code 2.1.332: unwrapped server blocked, wrapped
+  server allowed, gatehouse missing → blocked.
+- **Hardening:** Hypothesis property tests for framing and redaction (`842af41`); an
+  atheris fuzz job for the framer (`fuzz.yml`), whose oracle also runs in pytest.
+- **Bug found by the fuzz oracle** (D-061, `35482ad`): a lone UTF-16 surrogate escape
+  crashed `gatehouse run`. It's now rejected as `protocol.invalid_frame`. The bug is in
+  v0.3.0 and v0.4.0, and the fix ships in v0.5.0.
+
+Remaining:
+- supply chain: container image, SBOM, artifact attestations, a PyPI release workflow
+  (publishing needs the owner's PyPI trusted-publisher setup);
+- Demo v2: three scenes (rug pull, undetected injection stopped by the Rule of Two, SOC
+  auto-response) and a video script;
+- the M8 explainer; the v0.5.0 evaluation run and release.
 
 ## v0.1 milestone summary
 
