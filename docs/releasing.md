@@ -46,5 +46,11 @@ gh attestation verify gatehouse-X.Y.Z-py3-none-any.whl -R danielguillaumont/gate
 gh attestation verify oci://ghcr.io/danielguillaumont/gatehouse:X.Y.Z -R danielguillaumont/gatehouse
 ```
 
+Each command exits 0 when the attestation verifies (recent `gh` versions print nothing
+then; add `--format json` to see the statements). For the SBOM attestation, add
+`--predicate-type https://cyclonedx.org/bom`. v0.5.0's assets were attested by a manual
+run of `release.yml` from `main` for the tag (D-063), so their signer is
+`release.yml@refs/heads/main`. Releases after it are signed from the release event.
+
 The SBOM lists the locked runtime dependencies for every extra. The container image
 installs only the `http` and `sentinel` extras, with hashes from the same lock.

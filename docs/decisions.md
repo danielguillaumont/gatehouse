@@ -1286,7 +1286,7 @@ PyPI behind an explicit switch.**
 - *Decision.* `release.yml` runs on a published GitHub release. It builds the sdist
   and wheel with `uv build`, an SBOM with `uv export --format cyclonedx1.5` (no extra
   tool, and it describes exactly what the lock resolves), and the container image. It
-  attests them (`actions/attest-build-provenance`, `actions/attest-sbom`, BuildKit
+  attests them (`actions/attest-build-provenance`, `actions/attest` with the SBOM, BuildKit
   provenance `mode=max`) and uploads them to the release and GHCR. PyPI uses trusted
   publishing (OIDC, no stored token) and runs only when the repository variable
   `PYPI_PUBLISH` is `true`.
