@@ -136,3 +136,12 @@ def test_plugin_files_agree_with_the_cli() -> None:
         # commands may only *show* state; releasing, unlocking and granting stay human
         for forbidden in ("review release", "unlock", "grant add", "kill --off", "--write"):
             assert f"!`gatehouse {forbidden}" not in text, (cmd.name, forbidden)
+
+
+def test_plugin_version_follows_the_package() -> None:
+    import gatehouse
+
+    plugin = json.loads(
+        (ROOT / "claude-plugin" / ".claude-plugin" / "plugin.json").read_text("utf-8")
+    )
+    assert plugin["version"] == gatehouse.__version__
