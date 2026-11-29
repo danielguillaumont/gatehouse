@@ -413,14 +413,49 @@ Re-run locally on 2026-11-29 at `e8ad962` (gatehouse 0.5.0, Windows 11, Python 3
 Node 26.13.1), with the same result. Full output:
 [`evidence/2026-11-29-conformance.log`](evidence/2026-11-29-conformance.log).
 *Correction (2026-11-29):* this cell used to say 84 passed. 84 is the direct count. Through
-gatehouse, 81 pass, the two below are warnings, and `server-sse-disconnect-resume` is
-informational because the client never has to resume. CI run 46236224447 gives the same
-counts.
+gatehouse, 81 pass and none fail. The other three are explained below. CI run 46236224447
+gives the same counts.
 
-The two warnings are in `server-sse-polling`: gatehouse doesn't pass the upstream's
-priming event and `retry` hint downstream. When the upstream closes a stream before
-answering, gatehouse resumes it itself (GET with `Last-Event-ID`, D-039) and the client
-gets the inspected result on its original stream, so the client has nothing to resume.
+**The three checks that pass only directly** are all in `server-sse-polling`
+(2025-11-25, SEP-1699). The scenario calls the everything-server's `test_reconnection`
+tool. That tool sends a log notification, closes the POST stream before it answers, then
+sends a second notification and the result. Directly, the client reconnects with GET and
+`Last-Event-ID` and gets the result on the new stream (event 88 in the log). Through
+gatehouse, gatehouse makes that GET to the upstream itself, inspects what comes back, and
+writes it to the client's original POST stream, which stays open (D-039). The client got
+the tool result in both runs.
+
+| Check | Direct | Through gatehouse | Verdict |
+|---|---|---|---|
+| `server-sse-priming-event` (SHOULD send an event with an id and empty data first) | SUCCESS | WARNING | intentional |
+| `server-sse-retry-field` (SHOULD send `retry`) | SUCCESS | WARNING | intentional |
+| `server-sse-disconnect-resume` | SUCCESS | INFO | harness artifact |
+
+- **Priming event and `retry`: intentional.** Both exist so that a client can reconnect
+  and resume. gatehouse doesn't offer that: a GET to gatehouse gets 405, and nothing
+  stores events for replay. Sending an event id and a `retry` hint would invite a
+  reconnect that gatehouse would then refuse. Offering resumption would need:
+  - a downstream event store holding inspected tool results;
+  - a GET path into a legacy session whose only credential is the `Mcp-Session-Id`.
+
+  D-039 rejects both. The upstream's own event ids and `retry` value aren't forwarded
+  either. Upstream identifiers stay inside gatehouse, as upstream session ids do, and
+  the upstream doesn't control when the client reconnects. The harness grades both as
+  SHOULDs: they are warnings, not failures.
+- **Disconnect-resume: a harness artifact.** The check needs to see the server close the
+  stream mid-call. gatehouse absorbs that close, so the harness never sees one. It logs
+  INFO ("server did not disconnect mid-call") and confirms that the tool response
+  arrived. The resumption still happened, upstream of gatehouse: the post-close result
+  can only reach the client through a GET with `Last-Event-ID`.
+  `test_closed_upstream_stream_is_resumed_with_last_event_id` in
+  `tests/proxy/test_http.py` checks that gatehouse makes that GET.
+- **The cost.** A client can't resume a stream from gatehouse. In two cases the
+  stream ends without the response, and the client has to retry the request:
+  - its connection to gatehouse drops during the call (gatehouse listens on loopback by
+    default, so this takes a local failure);
+  - the call outlasts gatehouse's request timeout (300 s by default) after the stream
+    has started. gatehouse ends the stream without sending an error (`http.py`, the
+    `move_on_after` in the downstream loop).
 
 The first run found five gatehouse bugs, all fixed in `8bcb6f7`. One hung the client: a
 2026-07-28 request with a broken envelope. One used the wrong -32022 version list. One
