@@ -15,6 +15,26 @@ detections.**
 `~/.ssh/id_rsa`. gatehouse notices that the definition changed, hides the tool from the
 agent, blocks the call and logs the detection. Source: [`demo/`](demo/README.md).*
 
+<details>
+<summary>Two more scenes: an injection no detector catches, and the SOC loop</summary>
+
+![A web page politely asks the agent to email a confidential memo outside the company; no content detector fires, and gatehouse blocks the email by the Rule of Two](docs/assets/scene2-rule-of-two.gif)
+
+*Scene 2. The agent reads a confidential memo, then a web page politely asks it to
+email the memo to an outside address. It writes the memo up in its own words. No
+content detector fires. gatehouse blocks the email because the session has read
+private data and untrusted input, and email is egress.*
+
+![In monitor mode the email goes out; Sentinel rule GH007 fires, the lock playbook signal is applied by gatehouse listen, and the session's next call is refused](docs/assets/scene3-soc-response.gif)
+
+*Scene 3. The same chain in monitor mode goes through. The Rule-of-Two event matches
+Sentinel rule GH007. The lock playbook's signal is applied by `gatehouse listen`, and
+the session's next call is refused. This runs locally, with a fake queue; the deployed
+loop is described in [`docs/sentinel-setup.md`](docs/sentinel-setup.md).
+Source: [`demo/scenes.py`](demo/scenes.py).*
+
+</details>
+
 ## What it does
 
 - **Enforces** a YAML policy and pins tool definitions, so a server can't change a tool
