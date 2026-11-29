@@ -1,3 +1,3 @@
 """gatehouse: detection-engineering and SOC layer for AI agent tool use over MCP."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
