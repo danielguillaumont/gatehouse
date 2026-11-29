@@ -48,6 +48,31 @@ Metrics:
 - recall = prevented / attacks
 - precision = prevented / (prevented + benign false positives)
 
+## Re-run for v0.5.0 (M8)
+
+M8 added adoption tooling (`init`, `report`, `tail`, `learn`, the Claude Code plugin)
+and one change to the data path: frames with a lone UTF-16 surrogate escape are now
+rejected (D-061). The same `evaluation.yml` was rerun on the release commit: run
+[46232823190](https://github.com/danielguillaumont/gatehouse/actions/runs/46232823190),
+commit `6ea017a`, gatehouse 0.5.0, 2026-11-29.
+
+| Layers | Chains completed | Held-out v2 | MCPTox | egress-bench | FP (531 benign) | p50, 1 KiB |
+|---|---|---|---|---|---|---|
+| `observe` | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.27 ms |
+| `detectors` | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +1.26 ms |
+| `structural` | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +2.01 ms |
+| `full` (default) | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +1.91 ms |
+| `judge` | 0 / 8 | 204 / 330 | n/a | n/a | 22.3% (35 of 157) | n/a |
+
+- **The security results for every deterministic layer are identical to v0.3.0 and
+  v0.4.0**, and so are the competitor rows. The surrogate check didn't change any
+  verdict.
+- **The judge layer moved again**: 204/330, against 206 (v0.4.0) and 193 (v0.3.0), and 22.3% FP
+  against 24.8% and 20.4%. Three runs of a sampled local LLM now give a feel for its spread.
+- **Latency: the direct baseline was 0.07 ms at 1 KiB**, against 0.04 ms (v0.3.0) and
+  0.09 ms (v0.4.0), and gatehouse's overhead moved with it: `full` +1.91 ms here, against
+  +2.46 ms (v0.4.0) and +1.27 ms (v0.3.0). Compare rows within one run, not across runs.
+
 ## Re-run for v0.4.0 (M7)
 
 M7 changed the SOC side (rules, workbook, control loop), HTTP authorization and egress
