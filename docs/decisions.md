@@ -1273,3 +1273,10 @@ unwrapped servers, failing closed.**
   daemon, and an unreachable daemon is the failure case. Matching each server by name in
   the hooks.json matcher: rejected, because a server added later would slip past it,
   which is exactly the case this hook is for.
+- *Verified live* (2026-11-29, Claude Code 2.1.332, Windows 11, `claude -p
+  --plugin-dir claude-plugin --mcp-config .mcp.json --strict-mcp-config` with the demo
+  weather server):
+  - unwrapped entry → blocked, with the hook's reason shown to the model;
+  - the same entry wrapped by `gatehouse run` → the call succeeded;
+  - wrapped, but gatehouse not on PATH → blocked ("Executable not found … blocking
+    because onFailure is block").
