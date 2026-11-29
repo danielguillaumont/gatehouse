@@ -1,6 +1,7 @@
 name: demo-gif
 
-# Renders docs/assets/demo.gif from demo/demo.tape with charmbracelet VHS on Ubuntu.
+# Renders the demo GIFs with charmbracelet VHS on Ubuntu: docs/assets/demo.gif (scene 1,
+# demo/demo.tape) and the demo v2 scenes 2 and 3 (demo/scene2.tape, demo/scene3.tape).
 # Download the artifact and commit it; the workflow itself has no write access.
 
 on:
@@ -21,8 +22,17 @@ jobs:
       - uses: charmbracelet/vhs-action@v2
         with:
           path: demo/demo.tape
+      - uses: charmbracelet/vhs-action@v2
+        with:
+          path: demo/scene2.tape
+      - uses: charmbracelet/vhs-action@v2
+        with:
+          path: demo/scene3.tape
       - uses: actions/upload-artifact@v5
         with:
           name: demo-gif
-          path: docs/assets/demo.gif
+          path: |
+            docs/assets/demo.gif
+            docs/assets/scene2-rule-of-two.gif
+            docs/assets/scene3-soc-response.gif
           if-no-files-found: error

@@ -1,0 +1,19 @@
+# Demo policy for scenes 2 and 3 (demo/scenes.py): an agent with notes, the web and
+# email, each server behind its own gatehouse, sharing one agent session. Every tool is
+# allowed; the labels say what each one is, and the Rule of Two does the rest.
+# scenes.py replaces FLOW_MODE (scene 2: enforce, scene 3: monitor).
+version: 1
+default_action: block
+pinning: tofu
+flow:
+  mode: FLOW_MODE
+servers:
+  notes:
+    tools: {"*": allow}
+    labels: {"*": [private_data]}
+  web:
+    tools: {get_page: allow}
+    labels: {get_page: [untrusted_input]}
+  mail:
+    tools: {send_email: allow}
+    labels: {send_email: [egress]}

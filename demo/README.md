@@ -56,3 +56,26 @@ From the repository root:
 
 `demo/policy.yaml` denies by default, allows the weather server's tools, and uses strict
 pinning, so nothing is visible to the agent until it has been pinned.
+
+## 3. Demo v2: scenes 2 and 3
+
+```
+uv run python demo/scenes.py --scene 2 --pause   # injection no detector catches -> Rule of Two
+uv run python demo/scenes.py --scene 3 --pause   # monitor mode -> GH007 -> lock playbook -> listen
+```
+
+- **Scene 2.** The agent reads a confidential memo, then opens a web page that politely
+  asks it to email the memo to an outside address. It writes the memo up in its own
+  words. No content detector fires. gatehouse blocks the email because the session
+  now holds private data and untrusted input, and email is egress.
+- **Scene 3.** The same chain in monitor mode: the email goes out, and gatehouse logs
+  `flow.rule_of_two`. The Sentinel rule GH007 alerts on that. The lock playbook's
+  message (`infra/playbook/lock-message.json`) goes onto a local fake of the control
+  queue, `gatehouse listen --once` applies it, and the agent's next call in that
+  session is refused. Add `--kusto http://localhost:8080` to run GH007's real KQL in the
+  Kusto emulator.
+
+The servers are the attack suite's scripted mock server, and the policy is
+`demo/flow-policy.yaml`. `demo-gif` renders `docs/assets/scene2-rule-of-two.gif` and
+`docs/assets/scene3-soc-response.gif` from `demo/scene2.tape` and `demo/scene3.tape`.
+The 3-minute video script is [`VIDEO.md`](VIDEO.md).
