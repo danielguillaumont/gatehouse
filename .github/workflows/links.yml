@@ -1,0 +1,35 @@
+# Link check over every Markdown file (lychee): relative links, #anchors and external
+# URLs. On doc changes, weekly (external links rot), and on demand.
+name: links
+
+on:
+  push:
+    branches: [main]
+    paths: ["**/*.md", ".lycheeignore", ".github/workflows/links.yml"]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          fail: true
+          args: >-
+            --no-progress --include-fragments --exclude-loopback
+            --max-retries 3 --retry-wait-time 5 --timeout 30
+            --exclude-path .venv --exclude-path reports --exclude-path node_modules
+            './**/*.md'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

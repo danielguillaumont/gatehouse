@@ -1,0 +1,6 @@
+# Deliberately fake domains in examples and test data (RFC 2606 / 6761).
+\.example(/|$|:)
+\.example\.com
+# Templates with placeholders, not links.
+<[^>]+>
+%3C.*%3E
