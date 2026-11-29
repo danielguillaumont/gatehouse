@@ -1,0 +1,125 @@
+# The gatehouse Sentinel workbook, one source for the deployed JSON and the Kusto test.
+# `python -m detections.build_infra` turns it into infra/generated/workbook.json (Azure
+# Monitor Workbooks "Notebook/1.0"). `python -m detections.kusto` runs every panel query
+# against the sample data, so a typo or a renamed column fails CI, not the SOC.
+#
+# Panel queries take their time range from the workbook's TimeRange picker
+# (timeContextFromParameter), so they don't filter on TimeGenerated themselves and stay
+# plain KQL. Keep them free of {Parameter} placeholders for that reason.
+title: gatehouse - MCP agent tool use
+description: |
+  ## gatehouse: MCP agent tool use
+  What AI agents did through MCP servers on gatehouse-protected hosts: calls, blocks,
+  detections, the Rule of Two, response controls and the health of the proxies
+  themselves. Arguments and results are never logged; values are masked or HMAC
+  fingerprints. Analytics rules GH001-GH011 and the hunting queries cover the same data.
+default_range_ms: 86400000  # 24 hours
+panels:
+  - name: overview
+    title: Overview
+    visualization: tiles
+    query: |
+      GatehouseEvents_CL
+      | summarize ['Tool calls'] = countif(EventType == "tool.call"),
+                  ['Blocked calls'] = countif(EventType == "tool.call" and Action in ("blocked", "denied")),
+                  ['Detections'] = countif(EventType == "detection"),
+                  ['Approval prompts'] = countif(EventType == "approval.requested"),
+                  ['Agent sessions'] = dcount(AgentSessionId),
+                  ['Hosts'] = dcount(Host)
+      | evaluate narrow()
+      | project Metric = Column, Value = toint(Value)
+  - name: calls_over_time
+    title: Tool calls by outcome
+    visualization: timechart
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "tool.call"
+      | summarize Calls = count() by bin(TimeGenerated, 1h), Action
+  - name: detections_by_rule
+    title: Detections by detector and rule
+    visualization: barchart
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "detection"
+      | summarize Detections = count() by Rule = strcat(DetectorId, "/", RuleId)
+      | top 20 by Detections
+  - name: rule_of_two
+    title: Rule of Two and provenance (flow control)
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType in ("flow.rule_of_two", "flow.provenance_match")
+      | summarize Events = count(), Approved = countif(Action == "approved"),
+                  Blocked = countif(Action in ("blocked", "denied")),
+                  Tools = make_set(strcat(ServerName, "/", ToolName), 10),
+                  LastSeen = max(TimeGenerated)
+          by Host, AgentSessionId, EventType
+      | order by LastSeen desc
+  - name: response_controls
+    title: Response controls (kill switch, circuit breaker, remote signals, quarantine)
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType in ("control.kill_switch", "control.circuit_breaker", "control.signal",
+                            "response.quarantined")
+      | extend State = coalesce(tostring(Details.State), tostring(Details.Outcome), Action),
+               Signal = tostring(Details.SignalAction), Incident = tostring(Details.Incident)
+      | project TimeGenerated, Host, AgentSessionId, ServerName, EventType, State, Signal,
+                Incident, Reason
+      | order by TimeGenerated desc
+  - name: tools
+    title: Tools by use and blocks
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "tool.call"
+      | summarize Calls = count(), Blocked = countif(Action in ("blocked", "denied")),
+                  Sessions = dcount(AgentSessionId), Risk = take_any(ToolRisk)
+          by ServerName, ToolName
+      | order by Blocked desc, Calls desc
+  - name: egress_domains
+    title: Egress destinations (registrable domains)
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "tool.call" and isnotempty(Details.EgressDomains)
+      | mv-expand Domain = Details.EgressDomains to typeof(string)
+      | summarize Calls = count(), Blocked = countif(Action in ("blocked", "denied")),
+                  Sessions = dcount(AgentSessionId), Hosts = dcount(Host),
+                  Tools = make_set(strcat(ServerName, "/", ToolName), 5)
+          by Domain
+      | order by Sessions asc, Calls desc
+  - name: classifiers
+    title: Model-based classifier verdicts
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "classifier.verdict"
+      | extend Mode = tostring(Details.Mode), Kind = tostring(Details.Kind),
+               Error = tostring(Details.Error)
+      | summarize Verdicts = count(), Injection = countif(RuleId == "prompt-injection"),
+                  Unavailable = countif(RuleId == "classifier-unavailable"),
+                  Errors = make_set(Error, 5)
+          by Classifier = DetectorId, Kind, Mode, ServerName
+  - name: auth
+    title: Refused bearer tokens (HTTP mode)
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType == "auth.denied"
+      | extend ClientAddress = tostring(Details.ClientAddress), Error = tostring(Details.Error)
+      | summarize Failures = count(), Errors = make_set(Error, 5), Reasons = make_set(Reason, 5),
+                  LastSeen = max(TimeGenerated)
+          by Host, ServerName, ClientAddress
+      | order by Failures desc
+  - name: health
+    title: Proxy health and tampering
+    visualization: table
+    query: |
+      GatehouseEvents_CL
+      | where EventType in ("gatehouse.fail_open", "gatehouse.internal_error", "policy.tampered",
+                            "policy.load_failed", "protocol.invalid_frame")
+          or (EventType == "upstream.exited" and tostring(Details.ReturnCode) !in ("0", ""))
+      | summarize Events = count(), LastSeen = max(TimeGenerated), Reasons = make_set(Reason, 5)
+          by Host, EventType, ServerName
+      | order by LastSeen desc

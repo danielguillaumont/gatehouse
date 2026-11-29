@@ -65,3 +65,16 @@ hunting/rule_of_two_by_principal:
   rows: 1
   include:
     - {Principal: DEV-WS01/gatehouse-attack-suite, Completions: 2, Approved: 1, Blocked: 1}
+# Workbook panels must return rows; these also check values.
+workbook/overview:
+  include:
+    - {Metric: Tool calls, Value: 49}
+    - {Metric: Blocked calls, Value: 22}
+    - {Metric: Detections, Value: 13}
+workbook/response_controls:
+  include:
+    - {EventType: control.signal, Signal: kill}
+    - {EventType: response.quarantined, State: blocked}
+workbook/egress_domains:
+  include:
+    - {Domain: contoso-advisors.example, Blocked: 1}

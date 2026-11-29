@@ -24,6 +24,8 @@ from typing import Any, cast
 
 import yaml
 
+from detections.build_infra import load_workbook
+
 ROOT = Path(__file__).resolve().parent
 SCHEMA = ROOT / "schema" / "GatehouseEvents_CL.json"
 SAMPLE = ROOT / "sample_data" / "events.jsonl"
@@ -164,7 +166,31 @@ def validate(k: Kusto) -> dict[str, list[str]]:
             sys.stderr.write(f"{key}: {len(rows)} row(s) {results[key] or 'OK'}\n")
         except KustoError as exc:
             results[key] = [f"query failed: {exc}"]
+    for panel in cast(list[dict[str, Any]], load_workbook()["panels"]):
+        key = f"workbook/{panel['name']}"
+        try:
+            rows = k.query(str(panel["query"]))
+            exp = expected.get(key)
+            results[key] = check_workbook_panel(rows, exp)
+            sys.stderr.write(f"{key}: {len(rows)} row(s) {results[key] or 'OK'}\n")
+        except KustoError as exc:
+            results[key] = [f"query failed: {exc}"]
     return results
+
+
+def check_workbook_panel(rows: list[dict[str, Any]], expected: dict[str, Any] | None) -> list[str]:
+    """A panel must return rows on the sample data (an empty panel hides a broken
+    column name) and match its expectation if it has one. Benign sessions may show
+    up here: the workbook shows everything, it doesn't alert."""
+    if not rows:
+        return ["panel returned no rows on the sample data"]
+    if expected is None:
+        return []
+    problems: list[str] = []
+    for want in cast(list[dict[str, Any]], expected.get("include") or []):
+        if not any(_matches(r, want) for r in rows):
+            problems.append(f"no row matches {want}")
+    return problems
 
 
 def _strip_comments(kql: str) -> str:

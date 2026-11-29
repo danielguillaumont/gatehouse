@@ -4,6 +4,7 @@
 // Generated inputs (do not edit; run `uv run python -m detections.build_infra`):
 //   generated/columns.json  <- detections/schema/GatehouseEvents_CL.json
 //   generated/rules.json    <- detections/rules/*.yaml (the rules tested in Kusto)
+//   generated/workbook.json <- detections/workbook/workbook.yaml (panels tested in Kusto)
 
 targetScope = 'resourceGroup'
 
@@ -21,6 +22,9 @@ param enableSentinel bool = true
 
 @description('Create the GH00x scheduled analytics rules.')
 param deployAnalyticsRules bool = true
+
+@description('Create the gatehouse Sentinel workbook.')
+param deployWorkbook bool = true
 
 @description('Object id of the identity gatehouse authenticates as (user, service principal or managed identity). It gets Monitoring Metrics Publisher on the DCR. Leave empty to assign it yourself.')
 param publisherPrincipalId string = ''
@@ -51,6 +55,7 @@ var tableName = 'GatehouseEvents_CL'
 var streamName = 'Custom-${tableName}'
 var columns = loadJsonContent('generated/columns.json')
 var rules = loadJsonContent('generated/rules.json')
+var workbookData = loadTextContent('generated/workbook.json')
 // Built-in role "Monitoring Metrics Publisher": allows uploads through a DCR.
 // https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/monitor
 var monitoringMetricsPublisher = '3913510d-42f4-4e42-8a64-420c390055eb'
@@ -145,6 +150,23 @@ resource analyticsRules 'Microsoft.SecurityInsights/alertRules@2024-03-01' = [
     dependsOn: [sentinel, table]
   }
 ]
+
+// A shared workbook in the workspace. category 'sentinel' is what the Azure-Sentinel
+// solution templates use, so it lists under Sentinel > Workbooks. The name is a GUID
+// derived from the workspace, so a redeploy updates the workbook in place.
+resource workbook 'Microsoft.Insights/workbooks@2023-06-01' = if (deployWorkbook) {
+  name: guid(workspace.id, 'gatehouse-workbook')
+  location: location
+  kind: 'shared'
+  properties: {
+    displayName: 'gatehouse - MCP agent tool use'
+    category: 'sentinel'
+    version: 'Notebook/1.0'
+    serializedData: workbookData
+    sourceId: workspace.id
+  }
+  dependsOn: [table]
+}
 
 var ruleIds = [
   for rule in rules: extensionResourceId(workspace.id, 'Microsoft.SecurityInsights/alertRules', rule.id)

@@ -1138,3 +1138,21 @@ only tighten controls.**
   - HMAC of the domain: rejected, because analysts need to read the domain to triage.
   - A policy switch to turn it off: deferred until someone needs it.
 
+
+**D-058 (2026-11-29) The Sentinel workbook is generated from YAML and its panels run in Kusto.**
+- *Decision.* `detections/workbook/workbook.yaml` holds the panels (title, visualization,
+  KQL). `detections.build_infra` turns it into `infra/generated/workbook.json`
+  (Workbooks `Notebook/1.0`), which `main.bicep` deploys as a shared
+  `Microsoft.Insights/workbooks@2023-06-01` resource (`category: sentinel`, GUID name
+  derived from the workspace, `deployWorkbook` switch). `detections.kusto` runs every
+  panel against the sample data: a panel must return rows, and some have value
+  expectations in `expected.yaml`.
+- *Why.* A hand-exported workbook JSON can't be reviewed or tested, and a renamed column
+  only shows up as an empty chart in the SOC. This is the same pattern as the rules:
+  one source, tested in the emulator, compiled into Bicep.
+- *Time range.* Panels take the range from a `TimeRange` picker through
+  `timeContextFromParameter` and contain no `{Parameter}` placeholders, so the same text
+  runs unchanged in the Kusto emulator.
+- *Alternatives.* Export from the portal after a deploy: rejected, since it's untested
+  and changes on every save. Grafana or a web view: out of scope (no dashboard, §3 of
+  the roadmap).

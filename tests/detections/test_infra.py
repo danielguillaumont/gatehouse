@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from detections.build_infra import OUT, iso_duration, render
+from detections.build_infra import OUT, iso_duration, load_workbook, render
 
 
 def test_generated_infra_files_are_up_to_date() -> None:
@@ -39,3 +39,24 @@ def test_bicep_loads_the_generated_files_and_the_verified_role() -> None:
     assert "loadJsonContent('generated/rules.json')" in bicep
     # Monitoring Metrics Publisher, verified against learn.microsoft.com on 2026-11-24
     assert "3913510d-42f4-4e42-8a64-420c390055eb" in bicep
+
+
+def test_workbook_is_a_notebook_with_one_kql_item_per_panel() -> None:
+    wb = json.loads(render()["workbook.json"])
+    assert wb["version"] == "Notebook/1.0"
+    panels = load_workbook()["panels"]
+    kql = [i for i in wb["items"] if i["type"] == 3]
+    assert [i["name"] for i in kql] == [p["name"] for p in panels]
+    assert len({i["name"] for i in wb["items"]}) == len(wb["items"])
+    for item in kql:
+        content = item["content"]
+        assert content["timeContextFromParameter"] == "TimeRange"
+        assert "GatehouseEvents_CL" in content["query"]
+        # Panels take their range from the picker; a {placeholder} would break the Kusto test.
+        assert "{" not in content["query"]
+
+
+def test_bicep_deploys_the_generated_workbook() -> None:
+    bicep = (OUT.parent / "main.bicep").read_text(encoding="utf-8")
+    assert "loadTextContent('generated/workbook.json')" in bicep
+    assert "Microsoft.Insights/workbooks@2023-06-01" in bicep

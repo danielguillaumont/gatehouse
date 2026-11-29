@@ -1,0 +1,237 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## gatehouse: MCP agent tool use\nWhat AI agents did through MCP servers on gatehouse-protected hosts: calls, blocks,\ndetections, the Rule of Two, response controls and the health of the proxies\nthemselves. Arguments and results are never logged; values are masked or HMAC\nfingerprints. Analytics rules GH001-GH011 and the hunting queries cover the same data."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "e52da733-c713-5d64-acc4-bd43d1fc9325",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| summarize ['Tool calls'] = countif(EventType == \"tool.call\"),\n            ['Blocked calls'] = countif(EventType == \"tool.call\" and Action in (\"blocked\", \"denied\")),\n            ['Detections'] = countif(EventType == \"detection\"),\n            ['Approval prompts'] = countif(EventType == \"approval.requested\"),\n            ['Agent sessions'] = dcount(AgentSessionId),\n            ['Hosts'] = dcount(Host)\n| evaluate narrow()\n| project Metric = Column, Value = toint(Value)",
+        "size": 4,
+        "title": "Overview",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Metric"
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 12
+          },
+          "showBorder": false
+        }
+      },
+      "name": "overview"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"tool.call\"\n| summarize Calls = count() by bin(TimeGenerated, 1h), Action",
+        "size": 0,
+        "title": "Tool calls by outcome",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      },
+      "name": "calls_over_time"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"detection\"\n| summarize Detections = count() by Rule = strcat(DetectorId, \"/\", RuleId)\n| top 20 by Detections",
+        "size": 0,
+        "title": "Detections by detector and rule",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      },
+      "name": "detections_by_rule"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType in (\"flow.rule_of_two\", \"flow.provenance_match\")\n| summarize Events = count(), Approved = countif(Action == \"approved\"),\n            Blocked = countif(Action in (\"blocked\", \"denied\")),\n            Tools = make_set(strcat(ServerName, \"/\", ToolName), 10),\n            LastSeen = max(TimeGenerated)\n    by Host, AgentSessionId, EventType\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Rule of Two and provenance (flow control)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "rule_of_two"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType in (\"control.kill_switch\", \"control.circuit_breaker\", \"control.signal\",\n                      \"response.quarantined\")\n| extend State = coalesce(tostring(Details.State), tostring(Details.Outcome), Action),\n         Signal = tostring(Details.SignalAction), Incident = tostring(Details.Incident)\n| project TimeGenerated, Host, AgentSessionId, ServerName, EventType, State, Signal,\n          Incident, Reason\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Response controls (kill switch, circuit breaker, remote signals, quarantine)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "response_controls"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"tool.call\"\n| summarize Calls = count(), Blocked = countif(Action in (\"blocked\", \"denied\")),\n            Sessions = dcount(AgentSessionId), Risk = take_any(ToolRisk)\n    by ServerName, ToolName\n| order by Blocked desc, Calls desc",
+        "size": 0,
+        "title": "Tools by use and blocks",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "tools"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"tool.call\" and isnotempty(Details.EgressDomains)\n| mv-expand Domain = Details.EgressDomains to typeof(string)\n| summarize Calls = count(), Blocked = countif(Action in (\"blocked\", \"denied\")),\n            Sessions = dcount(AgentSessionId), Hosts = dcount(Host),\n            Tools = make_set(strcat(ServerName, \"/\", ToolName), 5)\n    by Domain\n| order by Sessions asc, Calls desc",
+        "size": 0,
+        "title": "Egress destinations (registrable domains)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "egress_domains"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"classifier.verdict\"\n| extend Mode = tostring(Details.Mode), Kind = tostring(Details.Kind),\n         Error = tostring(Details.Error)\n| summarize Verdicts = count(), Injection = countif(RuleId == \"prompt-injection\"),\n            Unavailable = countif(RuleId == \"classifier-unavailable\"),\n            Errors = make_set(Error, 5)\n    by Classifier = DetectorId, Kind, Mode, ServerName",
+        "size": 0,
+        "title": "Model-based classifier verdicts",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "classifiers"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType == \"auth.denied\"\n| extend ClientAddress = tostring(Details.ClientAddress), Error = tostring(Details.Error)\n| summarize Failures = count(), Errors = make_set(Error, 5), Reasons = make_set(Reason, 5),\n            LastSeen = max(TimeGenerated)\n    by Host, ServerName, ClientAddress\n| order by Failures desc",
+        "size": 0,
+        "title": "Refused bearer tokens (HTTP mode)",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "auth"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "GatehouseEvents_CL\n| where EventType in (\"gatehouse.fail_open\", \"gatehouse.internal_error\", \"policy.tampered\",\n                      \"policy.load_failed\", \"protocol.invalid_frame\")\n    or (EventType == \"upstream.exited\" and tostring(Details.ReturnCode) !in (\"0\", \"\"))\n| summarize Events = count(), LastSeen = max(TimeGenerated), Reasons = make_set(Reason, 5)\n    by Host, EventType, ServerName\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Proxy health and tampering",
+        "timeContext": {
+          "durationMs": 0
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "health"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

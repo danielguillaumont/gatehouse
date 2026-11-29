@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 import yaml
 
+from detections.build_infra import load_workbook
 from detections.kusto import EXPECTED, SAMPLE, SCHEMA, Kusto, check_rule, load_rules, validate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,9 +60,12 @@ def test_there_are_rules_and_expectations_for_each() -> None:
     expected: dict[str, Any] = yaml.safe_load(EXPECTED.read_text(encoding="utf-8"))
     assert len(RULES) >= 5
     hunting = {k for k in expected if k.startswith("hunting/")}
-    assert set(expected) - hunting == set(RULES)
+    workbook = {k for k in expected if k.startswith("workbook/")}
+    assert set(expected) - hunting - workbook == set(RULES)
     for key in hunting:  # an expectation must name a real hunting query
         assert (EXPECTED.parent / f"{key}.kql").is_file(), key
+    panels = {f"workbook/{p['name']}" for p in load_workbook()["panels"]}
+    assert workbook <= panels, workbook - panels  # ... or a real workbook panel
 
 
 @pytest.mark.parametrize("rule_id", sorted(RULES))
