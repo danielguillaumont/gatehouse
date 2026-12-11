@@ -359,13 +359,21 @@ def playbook_signal(session: str) -> dict[str, Any]:
     return msg
 
 
+def _workdir(given: Path | None, prefix: str) -> Path:
+    if given is None:
+        return Path(tempfile.mkdtemp(prefix=prefix))
+    given.mkdir(parents=True, exist_ok=True)
+    return given
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--scene", choices=["2", "3"], default=None, help="default: both")
     p.add_argument("--pause", action="store_true")
     p.add_argument("--kusto", default=None)
+    p.add_argument("--workdir", type=Path, default=None, help="default: a new temp dir")
     args = p.parse_args(argv)
-    tmp = Path(tempfile.mkdtemp(prefix="gatehouse-scenes-"))
+    tmp = _workdir(args.workdir, "gatehouse-scenes-")
     env = {**os.environ, "GATEHOUSE_HOME": str(tmp / "state"), "PYTHONIOENCODING": "utf-8"}
     if args.scene in (None, "2"):
         scene2(tmp, env, args.pause)

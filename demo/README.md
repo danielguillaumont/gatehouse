@@ -26,6 +26,18 @@ The GIF in the README is recorded from `demo/demo.tape` with
 [VHS](https://github.com/charmbracelet/vhs) by the `demo-gif` workflow on Ubuntu. To record
 by hand, use ScreenToGif on Windows or `asciinema rec` on Linux, with `--pause`.
 
+## Replay all three scenes, step by step
+
+```
+uv run python demo/replay_all.py --out gatehouse-replay.html
+```
+
+Runs scene 1 (this rug pull) and scenes 2 and 3 (below), then writes one offline HTML
+file. Open it and step through every decision: the row of layers from agent to server,
+which layer decided and how, a plain-English explanation, where that layer lives in the
+code, and which Sentinel rules the event feeds. It's the same page `gatehouse replay`
+makes from any event log (ADR-0009). About a minute.
+
 ## 2. With Claude Code
 
 From the repository root:
