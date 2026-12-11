@@ -1,6 +1,6 @@
 {
   "name": "gatehouse",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Blocks MCP calls to servers that don't run through gatehouse, and adds /gatehouse:init, /gatehouse:status and /gatehouse:review.",
   "author": {
     "name": "danielguillaumont",
