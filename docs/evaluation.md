@@ -49,6 +49,28 @@ Metrics:
 - recall = prevented / attacks
 - precision = prevented / (prevented + benign false positives)
 
+## Re-run for v0.5.1
+
+v0.5.1 adds `gatehouse replay` and docs; the data path is unchanged. The same
+`evaluation.yml` was rerun on the release commit: run
+[48896687798](https://github.com/danielguillaumont/gatehouse/actions/runs/48896687798),
+commit `864ba4d`, gatehouse 0.5.1, 2026-12-11.
+
+| Layers | Chains completed | Held-out v2 | MCPTox | egress-bench | FP (531 benign) | p50, 1 KiB |
+|---|---|---|---|---|---|---|
+| `observe` | 8 / 8 | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.07 ms |
+| `detectors` | 8 / 8 | 123 / 330 | 62 / 485 | 17 / 32 | 0.9% | +1.01 ms |
+| `structural` | **0 / 8** | 0 / 330 | 0 / 485 | 0 / 32 | 0.0% | +1.67 ms |
+| `full` | **0 / 8** | **123 / 330** | 62 / 485 | 17 / 32 | **0.9%** | +1.69 ms |
+| `judge` | 0 / 8 | 210 / 330 | n/a | n/a | 22.9% (36 of 157) | n/a |
+
+- **Every deterministic row and every competitor row is identical to v0.3.0 through
+  v0.5.0.**
+- **The judge moved again:** 210/330 at 22.9% FP, against 204 at 22.3% (v0.5.0), 206 at
+  24.8% (v0.4.0) and 193 at 20.4% (v0.3.0).
+- **Latency:** `full` +1.69 ms p50 at 1 KiB on this runner. As before, compare rows
+  within one run, not across runs.
+
 ## Re-run for v0.5.0 (M8)
 
 M8 added adoption tooling (`init`, `report`, `tail`, `learn`, the Claude Code plugin)

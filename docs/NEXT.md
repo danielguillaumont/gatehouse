@@ -1,8 +1,7 @@
 # Status and next steps
 
-Last updated **2026-12-11** (v0.5.0 released: M8 done. Since then, on
-`feat/replay-and-architecture`: `gatehouse replay` and the architecture rewrite, see
-"After v0.5.0" below. What's left from the roadmap needs the owner).
+Last updated **2026-12-11** (v0.5.1 released: `gatehouse replay` and the architecture
+rewrite, see "After v0.5.0" below. What's left from the roadmap needs the owner).
 
 ## Status
 
@@ -271,6 +270,10 @@ Needs the owner:
 - recording the video from `demo/VIDEO.md`, if wanted.
 
 ## After v0.5.0 (2026-12-11)
+
+Released as [v0.5.1](https://github.com/danielguillaumont/gatehouse/releases/tag/v0.5.1),
+tag at `864ba4d`, the commit evaluation run 48896687798 measured (D-056). Every
+deterministic result is unchanged; see `docs/evaluation.md`.
 
 - **`gatehouse replay`** (D-068, ADR-0009): a step-by-step HTML replay. Each step shows
   the layer that decided, its vote, a plain-English explanation, where the layer is in
