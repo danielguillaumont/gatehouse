@@ -1407,3 +1407,22 @@ default.**
   new features), and it would still need labels to do anything. Listing every
   per-scenario miss in `known-bypasses.md`: rejected, as there are about 600; the
   run artifacts have them.
+
+**D-068 (2026-12-11) `gatehouse replay`: a step-by-step view that runs no script.**
+- *Decision.* A new command writes an offline HTML file with one step per decision.
+  Each step shows the path from agent to server, the layer that decided and its vote,
+  a plain-English explanation, the redacted fields, where the layer lives in the code,
+  and the Sentinel rules the event feeds. Stepping uses radio inputs and one generic
+  CSS rule, so the page keeps the report's `default-src 'none'` policy (ADR-0009). The
+  deciding layer is derived from `DecisionBasis`, `EventType` and `DetectorId`; the
+  schema doesn't change. `demo/replay_all.py` runs the three demo scenes and writes one
+  replay, and both demo scripts take `--workdir`.
+- *Why.* The report shows what happened; nothing showed how gatehouse decided, layer by
+  layer, on real events. That's what an incident review, a demo and a new reader of the
+  code all need.
+- *Alternatives.* Inline JavaScript with a hash-pinned `script-src`: rejected, it gives
+  up "runs no script" on a page full of attacker-chosen text. Steps inside the report:
+  rejected, different jobs. A live console: out of scope (no web UI in gatehouse).
+- *Checks.* The Python mirror of the analytics rules is tested against
+  `detections/expected.yaml`, so it can't drift from the KQL unnoticed; ids are built
+  from counters and a hostile-values test checks it.

@@ -14,6 +14,7 @@
     gatehouse learn --policy P [--since 30d] [--min-sessions 5] [--out FILE]
     gatehouse tail [--plain] [--notable] [--from-start]
     gatehouse report [--events-dir DIR] [--session ID] [--since 24h] [--out FILE]
+    gatehouse replay [--events-dir DIR] [--session ID] [--since 24h] [--out FILE]
 
 Only ``run`` speaks MCP on stdout; ``serve`` speaks MCP over HTTP; the other commands
 print human output.
@@ -171,6 +172,7 @@ def _parser() -> argparse.ArgumentParser:
     from gatehouse.hook import add_parser as add_hook
     from gatehouse.init_cli import add_parser as add_init
     from gatehouse.learn import add_parser as add_learn
+    from gatehouse.replay import add_parser as add_replay
     from gatehouse.report import add_parser as add_report
     from gatehouse.tail import add_parser as add_tail
 
@@ -179,6 +181,7 @@ def _parser() -> argparse.ArgumentParser:
     add_hook(sub)
     add_init(sub)
     add_report(sub)
+    add_replay(sub)
     add_tail(sub)
     return p
 
@@ -232,6 +235,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from gatehouse.report import cmd_report
 
         return cmd_report(args)
+    if args.cmd == "replay":
+        from gatehouse.replay import cmd_replay
+
+        return cmd_replay(args)
     if args.cmd == "init":
         from gatehouse.init_cli import cmd_init
 

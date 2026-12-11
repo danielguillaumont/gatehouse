@@ -1,7 +1,8 @@
 # Status and next steps
 
-Last updated **2026-11-29** (v0.5.0 released: M8 done. The roadmap's local work is
-finished; what's left needs the owner, see below).
+Last updated **2026-12-11** (v0.5.0 released: M8 done. Since then, on
+`feat/replay-and-architecture`: `gatehouse replay` and the architecture rewrite, see
+"After v0.5.0" below. What's left from the roadmap needs the owner).
 
 ## Status
 
@@ -268,6 +269,19 @@ Needs the owner:
 - GHCR: set `GHCR_PUBLISH=true` if you want the image (same command), then choose the
   package's visibility;
 - recording the video from `demo/VIDEO.md`, if wanted.
+
+## After v0.5.0 (2026-12-11)
+
+- **`gatehouse replay`** (D-068, ADR-0009): a step-by-step HTML replay. Each step shows
+  the layer that decided, its vote, a plain-English explanation, where the layer is in
+  the code and the Sentinel rules the event feeds. It runs no script (radio inputs and
+  one CSS rule). The Python mirror of the analytics rules is tested against
+  `detections/expected.yaml`. `demo/replay_all.py` runs the three demo scenes and
+  writes one replay; both demo scripts take `--workdir`.
+- **`docs/architecture.md` rewritten for v0.5.0.** It still described v0.1: `server/discover`
+  answered with -32601, and detectors and the Sentinel sink as future work. It now has
+  a whiteboard view, the components, the path of one call with function names, and
+  the shared stores.
 
 ## v0.1 milestone summary
 

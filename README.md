@@ -203,6 +203,7 @@ cd gatehouse
 uv sync
 
 uv run python demo/run_demo.py      # the rug-pull demo above, about 30 s
+uv run python demo/replay_all.py    # all three scenes, then a step-by-step replay page
 
 # Your own server: approve (pin) its tools, then run it through gatehouse
 uv run gatehouse pin --name weather -- uv run python demo/weather_server.py
@@ -296,7 +297,8 @@ controls and `policy prove`.
 | `gatehouse listen [--once]` | Apply kill, lock and revoke signals from the Sentinel control queue (D-055) |
 | `gatehouse learn --policy P` | Propose a least-privilege policy (block by default, allow what was used) as a diff to review; never applies it |
 | `gatehouse tail [--notable] [--plain]` | Live view of every gatehouse on the machine (Textual, `gatehouse[tui]`; `--plain` needs nothing) |
-| `gatehouse report [--since 24h] [--session ID]` | Offline single-file HTML incident replay from the event log (no script, loads nothing) |
+| `gatehouse report [--since 24h] [--session ID]` | Offline single-file HTML incident report from the event log: a table per session (no script, loads nothing) |
+| `gatehouse replay [--since 24h] [--session ID]` | Offline step-by-step replay: for each decision, the layer that made it, why, where it is in the code, and the Sentinel rules it feeds (no script, ADR-0009) |
 | `gatehouse table-schema` | Print the `GatehouseEvents_CL` column schema |
 
 ## Detections

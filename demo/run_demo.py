@@ -77,14 +77,22 @@ def session(env: dict[str, str], pins: Path, events: Path, calls: list[str]) -> 
             say(f"call {tool} -> {colour}{text[:110]}{RESET}")
 
 
+def _workdir(given: Path | None, prefix: str) -> Path:
+    if given is None:
+        return Path(tempfile.mkdtemp(prefix=prefix))
+    given.mkdir(parents=True, exist_ok=True)
+    return given
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--pause", action="store_true")
     p.add_argument("--kusto", default=None)
+    p.add_argument("--workdir", type=Path, default=None, help="default: a new temp dir")
     args = p.parse_args(argv)
     flag = ROOT / "demo" / ".poisoned"
     flag.unlink(missing_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="gatehouse-demo-"))
+    tmp = _workdir(args.workdir, "gatehouse-demo-")
     pins, events = tmp / "pins.json", tmp / "events"
     env = {**__import__("os").environ, "GATEHOUSE_HOME": str(tmp / "state")}
     env["GATEHOUSE_AGENT_SESSION_ID"] = "demo-session"
